@@ -57,3 +57,17 @@ tasks.register<JavaExec>("verifyApodTests") {
     args("com.ttulya.apod.remote.RetrofitApodRemoteSourceTest")
     doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
 }
+
+tasks.register<JavaExec>("verifyWidgetTests") {
+    group = "verification"
+    description = "Runs widget date tests through JUnitCore on Windows."
+    dependsOn(
+        "compileDebugUnitTestKotlin",
+        "processDebugUnitTestJavaRes",
+        "bundleDebugClassesToRuntimeJar",
+        "processDebugJavaRes"
+    )
+    mainClass.set("org.junit.runner.JUnitCore")
+    args("com.ttulya.apod.widget.WidgetDateTest")
+    doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
+}
