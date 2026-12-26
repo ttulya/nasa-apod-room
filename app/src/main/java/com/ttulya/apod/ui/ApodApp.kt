@@ -21,9 +21,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ttulya.apod.events.EventsScreen
 
 private const val TodayRoute = "today"
 private const val ArchiveRoute = "archive"
+private const val EventsRoute = "events"
 private const val DetailRoute = "detail"
 
 @Composable
@@ -37,7 +39,8 @@ fun ApodApp() {
             NavigationBar {
                 listOf(
                     Triple(TodayRoute, "Сегодня", "✦"),
-                    Triple(ArchiveRoute, "Архив", "▦")
+                    Triple(ArchiveRoute, "Архив", "▦"),
+                    Triple(EventsRoute, "События", "☾")
                 ).forEach { (route, label, symbol) ->
                     NavigationBarItem(
                         selected = selectedRoute == route,
@@ -76,6 +79,7 @@ fun ApodApp() {
                     onButtonClick = { navController.navigate(DetailRoute) }
                 )
             }
+            composable(EventsRoute) { EventsScreen() }
             composable(DetailRoute) {
                 EmptyScreen(
                     title = "Подробнее",

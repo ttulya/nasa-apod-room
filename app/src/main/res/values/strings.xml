@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Астрономия дня</string>
+    <string name="widget_image_description">Фотография дня NASA</string>
+    <string name="widget_loading">Загрузка снимка NASA…</string>
+    <string name="widget_no_date">Нет доступной даты</string>
+    <string name="widget_tap_arrows">Стрелки переключают годы</string>
+    <string name="widget_nasa_credit">NASA Astronomy Picture of the Day</string>
+    <string name="widget_video">В этот день опубликовано видео</string>
+    <string name="widget_offline">Сохранённый снимок · нет сети</string>
+    <string name="widget_unavailable">Снимок пока недоступен</string>
+    <string name="widget_retry">Проверьте интернет и повторите позже</string>
 </resources>
