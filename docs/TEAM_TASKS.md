@@ -6,7 +6,7 @@
 |---|---|---|
 | Айжан | Дизайн и экраны Compose: «Сегодня», «Архив», «Подробнее», навигация и состояния загрузки/ошибки | `feature/ui` |
 | Толеугул | NASA APOD API: Retrofit, ответ с фото или видео, ошибки сети и таймауты | `feature/apod-api` |
-| Балжан | Room: Entity/DAO, архив без интернета, хранение локальных фотографий без дубликатов | `feature/room-archive` |
+| Балжан | Room: изучить и проверить готовую основу Entity/DAO, улучшить офлайн-архив, объяснить код на защите | `feature/room-archive` |
 | Айзада | WorkManager: ежедневное обновление, сетевое условие, повторная попытка и отсутствие дублей задач | `feature/daily-sync` |
 
 ## Общие интерфейсы
@@ -17,7 +17,7 @@
 - Room сохраняет и отдаёт `ApodEntry` через `ApodLocalSource`.
 - `DefaultApodRepository` связывает API и Room.
 - UI получает записи через `ApodRepository`, не обращается напрямую к Retrofit или DAO.
-- Worker вызывает `ApodRepository.refreshToday()`. Создание и подключение конкретных реализаций команда делает после первых PR.
+- Worker вызывает `ApodRepository.refreshToday()`. Конкретный репозиторий создаётся через `ApodRepositoryFactory.create(context)`.
 
 ## Перед PR
 

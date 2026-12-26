@@ -13,5 +13,6 @@ data class ApodEntry(
     val hdUrl: String? = null,
     val thumbnailUrl: String? = null,
     val copyright: String? = null,
-    val localImagePath: String? = null
+    val localImagePath: String? = null,
+    val isFavorite: Boolean = false
 )
