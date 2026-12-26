@@ -8,7 +8,7 @@
 
 ## Балжан — Room, архив и избранное
 
-> Я отвечаю за Room в Android-приложении `ttulya/nasa-apod-room`. Помоги мне войти в GitHub под `shukirbaljan-stack` и принять приглашение. Клонируй актуальный `main` в папку без кириллицы, открой проект в Android Studio, прочитай `README.md`, `docs/TEAM_TASKS.md`, `ApodEntry` и `ApodLocalSource`. Создай ветку `feature/room-archive`. Реализуй Room Entity/DAO/Database: уникальная дата APOD, архив как Flow, upsert без дублей, избранные снимки и закладки событий/объектов. Для просмотра фото без сети сохраняй файл и его путь; видео не считай фотографией. Добавь осмысленные тесты базы и проверь офлайн-режим. Объясни мне Entity, DAO, Flow и свой код, сделай несколько осмысленных коммитов с моего Git-профиля, Push и PR в `main`. После проверки PR и отсутствия конфликтов объедини его. Не отправляй ключи, `local.properties`, APK и папки сборки.
+> Я отвечаю за Room в Android-приложении `ttulya/nasa-apod-room`. Помоги мне войти в GitHub под `shukirbaljan-stack` и принять приглашение. Клонируй актуальный `main` в папку без кириллицы, открой проект в Android Studio, прочитай `README.md`, `docs/ROOM_ARCHIVE.md`, `ApodDao` и `RoomApodLocalSource`. Основа Room уже подготовлена командой. Запусти `connectedDebugAndroidTest` на своём телефоне или эмуляторе, проверь архив без интернета и сохранение избранного. Найди и исправь реальные недочёты в своей ветке, объясни мне Entity, DAO, Flow и каждый свой коммит. Сделай Push и PR в `main` со своего Git-профиля. Не отправляй ключи, `local.properties`, APK и папки сборки.
 
 ## Айзада — WorkManager и уведомления
 
