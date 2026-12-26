@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
 }
 
 val nasaApiKey = providers.gradleProperty("NASA_API_KEY").orElse("DEMO_KEY")
@@ -16,6 +17,7 @@ android {
         versionCode = 1
         versionName = "0.1"
         buildConfigField("String", "NASA_API_KEY", "\"${nasaApiKey.get()}\"")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
@@ -38,8 +40,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.retrofit2:retrofit:3.0.0")
     implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
 
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core-ktx:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    androidTestImplementation("androidx.room:room-testing:2.8.5")
 }
 
 // A direct JUnit entry point for Windows installations where the Gradle test
@@ -55,6 +63,20 @@ tasks.register<JavaExec>("verifyApodTests") {
     )
     mainClass.set("org.junit.runner.JUnitCore")
     args("com.ttulya.apod.remote.RetrofitApodRemoteSourceTest")
+    doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
+}
+
+tasks.register<JavaExec>("verifyArchiveTests") {
+    group = "verification"
+    description = "Runs archive repository tests through JUnitCore on Windows."
+    dependsOn(
+        "compileDebugUnitTestKotlin",
+        "processDebugUnitTestJavaRes",
+        "bundleDebugClassesToRuntimeJar",
+        "processDebugJavaRes"
+    )
+    mainClass.set("org.junit.runner.JUnitCore")
+    args("com.ttulya.apod.domain.DefaultApodRepositoryTest")
     doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
 }
 
