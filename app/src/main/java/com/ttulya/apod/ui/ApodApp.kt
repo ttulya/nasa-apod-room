@@ -1,13 +1,6 @@
 package com.ttulya.apod.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -15,45 +8,58 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ttulya.apod.domain.ApodRepositoryFactory
 import com.ttulya.apod.events.EventsScreen
 
 private const val TodayRoute = "today"
 private const val ArchiveRoute = "archive"
 private const val EventsRoute = "events"
-private const val DetailRoute = "detail"
+private const val FavoritesRoute = "favorites"
+private const val DetailRoute = "detail/{date}"
 
 @Composable
 fun ApodApp() {
+    val context = LocalContext.current
+    val repository = remember(context.applicationContext) {
+        ApodRepositoryFactory.create(context.applicationContext)
+    }
+    val model: ApodViewModel = viewModel(factory = remember(repository) { ApodViewModel.factory(repository) })
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val selectedRoute = backStackEntry?.destination?.route
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar {
-                listOf(
-                    Triple(TodayRoute, "Сегодня", "✦"),
-                    Triple(ArchiveRoute, "Архив", "▦"),
-                    Triple(EventsRoute, "События", "☾")
-                ).forEach { (route, label, symbol) ->
-                    NavigationBarItem(
-                        selected = selectedRoute == route,
-                        onClick = {
-                            navController.navigate(route) {
-                                popUpTo(TodayRoute) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Text(symbol) },
-                        label = { Text(label) }
-                    )
+            if (selectedRoute != DetailRoute) {
+                NavigationBar {
+                    listOf(
+                        Triple(TodayRoute, "Сегодня", "✦"),
+                        Triple(ArchiveRoute, "Архив", "▦"),
+                        Triple(EventsRoute, "Календарь", "☾"),
+                        Triple(FavoritesRoute, "Избранное", "♥")
+                    ).forEach { (route, label, symbol) ->
+                        NavigationBarItem(
+                            selected = selectedRoute == route,
+                            onClick = {
+                                navController.navigate(route) {
+                                    popUpTo(TodayRoute) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Text(symbol) },
+                            label = { Text(label) }
+                        )
+                    }
                 }
             }
         }
@@ -64,53 +70,19 @@ fun ApodApp() {
             modifier = Modifier.padding(padding)
         ) {
             composable(TodayRoute) {
-                EmptyScreen(
-                    title = "Сегодня",
-                    message = "Фотография дня появится здесь.",
-                    buttonText = "Подробнее",
-                    onButtonClick = { navController.navigate(DetailRoute) }
-                )
+                TodayScreen(model, onOpen = { navController.navigate("detail/$it") })
             }
             composable(ArchiveRoute) {
-                EmptyScreen(
-                    title = "Архив",
-                    message = "Сохранённые фотографии появятся здесь.",
-                    buttonText = "Подробнее",
-                    onButtonClick = { navController.navigate(DetailRoute) }
-                )
+                ArchiveScreen(model, onOpen = { navController.navigate("detail/$it") })
             }
             composable(EventsRoute) { EventsScreen() }
-            composable(DetailRoute) {
-                EmptyScreen(
-                    title = "Подробнее",
-                    message = "Описание фотографии появится здесь.",
-                    buttonText = "Назад",
-                    onButtonClick = { navController.popBackStack() }
-                )
+            composable(FavoritesRoute) {
+                FavoritesScreen(model, onOpen = { navController.navigate("detail/$it") })
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptyScreen(
-    title: String,
-    message: String,
-    buttonText: String,
-    onButtonClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(text = title, style = MaterialTheme.typography.headlineLarge)
-        Spacer(modifier = Modifier.size(16.dp))
-        Text(text = message, style = MaterialTheme.typography.bodyLarge)
-        Spacer(modifier = Modifier.size(24.dp))
-        Button(onClick = onButtonClick, modifier = Modifier.fillMaxWidth()) {
-            Text(buttonText)
+            composable(DetailRoute) { destination ->
+                val date = destination.arguments?.getString("date").orEmpty()
+                DetailScreen(model, date, onBack = { navController.popBackStack() })
+            }
         }
     }
 }
