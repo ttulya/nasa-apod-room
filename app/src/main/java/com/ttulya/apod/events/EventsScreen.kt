@@ -35,7 +35,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val ru = Locale("ru")
+private val ru = Locale.forLanguageTag("ru")
 private val dateFormat = DateTimeFormatter.ofPattern("d MMMM, HH:mm", ru)
 
 @Composable
