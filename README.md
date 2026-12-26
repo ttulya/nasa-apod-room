@@ -6,11 +6,11 @@
 
 ## Как открыть
 
-1. Склонируйте репозиторий через GitHub Desktop.
+1. Склонируйте репозиторий через GitHub Desktop в папку с латинскими символами в пути, например `C:\AndroidProjects\nasa-apod-room` на Windows.
 2. Откройте папку репозитория в Android Studio.
 3. Дождитесь Gradle Sync и запустите конфигурацию `app` на эмуляторе или телефоне.
 
-Для работы нужен Android SDK 37. Проект использует Gradle Wrapper; локальный путь SDK в `local.properties` не отправляется в Git.
+Для работы нужен Android SDK 37. Проект использует Gradle Wrapper; локальный путь SDK в `local.properties` не отправляется в Git. Android Gradle Plugin на Windows может не собрать проект, если в полном пути к папке есть кириллица.
 
 ## Задачи команды
 
