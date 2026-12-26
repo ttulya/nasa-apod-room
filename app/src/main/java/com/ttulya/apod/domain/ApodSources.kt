@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 /** Толеугул: implement with NASA APOD + Retrofit. */
 interface ApodRemoteSource {
     suspend fun fetchToday(): ApodEntry
+    suspend fun fetchByDate(date: String): ApodEntry
 }
 
 /** Балжан: implement with Room and local image files. */
