@@ -1,7 +1,7 @@
 # Как работать с GitHub Desktop
 
 1. Примите приглашение в репозиторий GitHub.
-2. В GitHub Desktop: File → Clone repository → `ttulya/nasa-apod-room` → Clone.
+2. В GitHub Desktop: File → Clone repository → `ttulya/nasa-apod-room` → Clone. На Windows выберите папку с латинскими символами во всём пути, например `C:\AndroidProjects\nasa-apod-room`.
 3. Откройте эту же папку в Android Studio.
 4. Перед началом: Current Branch → `main` → Fetch origin → Pull origin.
 5. Создайте свою ветку от `main` (имя указано в [TEAM_TASKS.md](TEAM_TASKS.md)).
