@@ -29,7 +29,10 @@ class ApodWidgetProvider : AppWidgetProvider() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                ids.forEach { update(context.applicationContext, manager, it) }
+                ids.forEach {
+                    WidgetStore.advanceScheduledYear(context, it, nasaToday())
+                    update(context.applicationContext, manager, it)
+                }
             } finally {
                 pending.finish()
             }
