@@ -18,4 +18,10 @@ class WidgetDateTest {
         assertEquals(LocalDate.of(1995, 6, 16), availableApodDate(6, 16, 1995, -1, today))
         assertEquals(LocalDate.of(2025, 12, 1), latestApodDate(12, 1, today))
     }
+
+    @Test fun selectedDayRotatesAcrossYearsAndWraps() {
+        val today = LocalDate.of(2026, 12, 27)
+        assertEquals(LocalDate.of(2020, 2, 29), nextRotatingApodDate(2, 29, 2024, today))
+        assertEquals(LocalDate.of(2024, 2, 29), nextRotatingApodDate(2, 29, 1996, today))
+    }
 }

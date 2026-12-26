@@ -20,3 +20,8 @@ fun availableApodDate(month: Int, day: Int, fromYear: Int, direction: Int, today
 
 fun latestApodDate(month: Int, day: Int, today: LocalDate): LocalDate? =
     availableApodDate(month, day, today.year, -1, today)
+
+/** Advances a selected calendar day through older APOD years, then wraps around. */
+fun nextRotatingApodDate(month: Int, day: Int, currentYear: Int, today: LocalDate): LocalDate? =
+    availableApodDate(month, day, currentYear - 1, -1, today)
+        ?: latestApodDate(month, day, today)

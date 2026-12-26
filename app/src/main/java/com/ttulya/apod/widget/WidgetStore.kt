@@ -38,6 +38,22 @@ internal object WidgetStore {
             .putInt("$id.day", day)
             .putInt("$id.year", year)
             .putString("$id.lastDay", today.toString())
+            .putString("$id.lastCycleDay", today.toString())
+            .apply()
+    }
+
+    /** Called only by the widget's scheduled update, never by manual refresh. */
+    fun advanceScheduledYear(context: Context, id: Int, today: LocalDate) {
+        val prefs = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+        val selection = load(context, id, today)
+        if (selection.followsToday) return
+        if (prefs.getString("$id.lastCycleDay", null) == today.toString()) return
+        val next = nextRotatingApodDate(selection.month, selection.day, selection.year, today)
+        prefs.edit()
+            .putString("$id.lastCycleDay", today.toString())
+            .apply {
+                if (next != null) putInt("$id.year", next.year)
+            }
             .apply()
     }
 
@@ -48,6 +64,6 @@ internal object WidgetStore {
     fun delete(context: Context, id: Int) {
         val prefs = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
         prefs.edit().remove("$id.today").remove("$id.month").remove("$id.day")
-            .remove("$id.year").remove("$id.lastDay").apply()
+            .remove("$id.year").remove("$id.lastDay").remove("$id.lastCycleDay").apply()
     }
 }
