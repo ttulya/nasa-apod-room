@@ -36,7 +36,7 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
     val sameDayEntry = archive
         .filter { entry -> runCatching { LocalDate.parse(entry.date).let { date -> date.month == today.month && date.dayOfMonth == today.dayOfMonth && date.isBefore(today) } }.getOrDefault(false) }
         .maxByOrNull { it.date }
-    val articleEntry = todayEntry ?: sameDayEntry ?: archive.firstOrNull()
+    val articleEntry = todayEntry ?: sameDayEntry
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 720.dp
         val gutter = if (wide) 32.dp else 18.dp
@@ -81,6 +81,16 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
                 }
             } else if (state is RefreshState.Loading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                Column(
+                    Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(12.dp)).padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(today.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ru-RU"))), color = Ink, style = MaterialTheme.typography.labelLarge)
+                    Text("Снимок за эту дату пока не загрузился", color = Ink, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
+                    Text("Проверьте интернет и попробуйте снова. В архиве есть другие фотографии NASA.", color = Ink, style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = model::refresh) { Text("Загрузить снимок") }
+                }
             }
             if (state is RefreshState.Error) {
                 Text((state as RefreshState.Error).message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
