@@ -15,7 +15,7 @@ object ApodApiFactory {
             .readTimeout(12, TimeUnit.SECONDS)
             .build()
         val retrofit = Retrofit.Builder()
-            .baseUrl("https://api.nasa.gov/")
+            .baseUrl("https://science.nasa.gov/")
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()

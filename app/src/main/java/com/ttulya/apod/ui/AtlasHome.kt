@@ -37,7 +37,7 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
     val sameDayEntry = archive
         .filter { entry -> runCatching { LocalDate.parse(entry.date).let { date -> date.month == today.month && date.dayOfMonth == today.dayOfMonth && date.isBefore(today) } }.getOrDefault(false) }
         .maxByOrNull { it.date }
-    val articleEntry = todayEntry ?: sameDayEntry
+    val articleEntry = todayEntry ?: sameDayEntry ?: archive.maxByOrNull { it.date }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 720.dp
         val gutter = if (wide) 32.dp else Atlas.gutter
