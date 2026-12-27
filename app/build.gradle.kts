@@ -85,6 +85,20 @@ tasks.register<JavaExec>("verifyArchiveTests") {
     doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
 }
 
+tasks.register<JavaExec>("verifyDailySyncTests") {
+    group = "verification"
+    description = "Runs daily APOD sync tests through JUnitCore."
+    dependsOn(
+        "compileDebugUnitTestKotlin",
+        "processDebugUnitTestJavaRes",
+        "bundleDebugClassesToRuntimeJar",
+        "processDebugJavaRes"
+    )
+    mainClass.set("org.junit.runner.JUnitCore")
+    args("com.ttulya.apod.sync.DailyApodSyncTest", "com.ttulya.apod.sync.SyncLogicTest")
+    doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
+}
+
 tasks.register<JavaExec>("verifyWidgetTests") {
     group = "verification"
     description = "Runs widget date tests through JUnitCore on Windows."

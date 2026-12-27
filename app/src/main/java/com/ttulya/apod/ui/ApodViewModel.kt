@@ -71,6 +71,10 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
                 _refreshState.value = RefreshState.Ready
                 return@launch
             }
+            if (todayResult.exceptionOrNull() is IOException) {
+                _refreshState.value = RefreshState.Error(todayResult.exceptionOrNull()!!.userMessage())
+                return@launch
+            }
             var fallbackResult: Result<Unit>? = null
             for (yearsAgo in 1..20) {
                 val date = today.minusYears(yearsAgo.toLong())
@@ -80,6 +84,7 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
                     break
                 }
                 fallbackResult = result
+                if (result.exceptionOrNull() is IOException) break
             }
             _refreshState.value = if (fallbackResult?.isSuccess == true) RefreshState.Ready
             else RefreshState.Error(todayResult.exceptionOrNull()?.userMessage() ?: "Не удалось загрузить снимок NASA.")

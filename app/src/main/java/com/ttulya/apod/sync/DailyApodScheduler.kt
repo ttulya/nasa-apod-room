@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 object DailyApodScheduler {
     private const val UNIQUE_WORK = "daily-apod-refresh"
 
+    /** WorkManager runs this inexactly and retains the existing schedule across launches. */
     fun schedule(context: Context) {
         val request = PeriodicWorkRequestBuilder<DailyApodWorker>(1, TimeUnit.DAYS)
             .setConstraints(
