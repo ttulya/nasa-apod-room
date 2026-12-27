@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ApodDao {
+    @Query("SELECT * FROM apod_entries")
+    suspend fun listEntries(): List<ApodEntity>
+
     @Query("SELECT * FROM apod_entries ORDER BY date DESC")
     fun observeArchive(): Flow<List<ApodEntity>>
 
