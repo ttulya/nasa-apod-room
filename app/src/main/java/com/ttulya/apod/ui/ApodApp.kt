@@ -6,6 +6,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,6 +29,15 @@ private const val DetailRoute = "detail/{date}"
 @Composable
 fun ApodApp() {
     val context = LocalContext.current
+    val settings = remember(context.applicationContext) { AtlasPreferences(context.applicationContext) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalAtlasLanguage provides settings.language) {
+        AtlasNavigation(settings)
+    }
+}
+
+@Composable
+private fun AtlasNavigation(settings: AtlasPreferences) {
+    val context = LocalContext.current
     val repository = remember(context.applicationContext) {
         ApodRepositoryFactory.create(context.applicationContext)
     }
@@ -39,7 +49,7 @@ fun ApodApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (selectedRoute != DetailRoute) {
+            if (selectedRoute != DetailRoute && selectedRoute != "settings") {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     listOf(
                         TodayRoute to "Сегодня",
@@ -57,7 +67,7 @@ fun ApodApp() {
                                 }
                             },
                             icon = { AtlasIcon(route, null, androidx.compose.material3.LocalContentColor.current) },
-                            label = { Text(label) }
+                            label = { Text(tr(label)) }
                         )
                     }
                 }
@@ -70,8 +80,12 @@ fun ApodApp() {
             modifier = Modifier.padding(padding)
         ) {
             composable(TodayRoute) {
-                TodayScreen(model, onOpen = { navController.navigate("detail/$it") })
+                androidx.compose.foundation.layout.Column {
+                    TextButton(onClick = { navController.navigate("settings") }) { Text("⚙ " + tr("Настройки")) }
+                    TodayScreen(model, onOpen = { navController.navigate("detail/$it") })
+                }
             }
+            composable("settings") { SettingsScreen(settings) { navController.popBackStack() } }
             composable(ArchiveRoute) {
                 ArchiveScreen(model, onOpen = { navController.navigate("detail/$it") })
             }

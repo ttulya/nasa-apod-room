@@ -1,5 +1,7 @@
 package com.ttulya.apod.events
 
+import com.ttulya.apod.ui.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
@@ -141,7 +143,7 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                     enabled = month > YearMonth.of(CalendarYears.first, 1),
                     onClick = { chooseMonth(month.minusMonths(1)) },
                     modifier = Modifier.semantics { contentDescription = "Предыдущий месяц" }
-                ) { Text("‹", fontSize = 28.sp) }
+                ) { Text(tr("‹"), fontSize = 28.sp) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         month.month.getDisplayName(TextStyle.FULL_STANDALONE, ru)
@@ -155,10 +157,10 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                     enabled = month < YearMonth.of(CalendarYears.last, 12),
                     onClick = { chooseMonth(month.plusMonths(1)) },
                     modifier = Modifier.semantics { contentDescription = "Следующий месяц" }
-                ) { Text("›", fontSize = 28.sp) }
+                ) { Text(tr("›"), fontSize = 28.sp) }
             }
             FilledTonalButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Выбрать дату")
+                Text(tr("Выбрать дату"))
             }
             CalendarGrid(month, monthEvents.map { it.time.toLocalDate() }.toSet(), selectedDay, today) {
                 dayKey = if (selectedDay == it) null else it.toString()
@@ -168,38 +170,38 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(7.dp).background(Tide, CircleShape))
-                Text("Есть событие", color = Mist, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Есть событие"), color = Mist, style = MaterialTheme.typography.bodySmall)
                 Box(Modifier.size(7.dp).border(1.dp, Tide, CircleShape))
-                Text("Сегодня", color = Mist, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Сегодня"), color = Mist, style = MaterialTheme.typography.bodySmall)
             }
             Text(
                 selectedDay?.let { "Выбрано: ${it.format(dayFormat)}" } ?: "Показаны события всего месяца",
                 color = Paper, style = MaterialTheme.typography.bodyMedium
             )
-            if (selectedDay != null) TextButton(onClick = { dayKey = null }) { Text("Весь месяц") }
+            if (selectedDay != null) TextButton(onClick = { dayKey = null }) { Text(tr("Весь месяц")) }
         }
     }
     val agenda: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(selectedDay?.format(dayFormat) ?: "События месяца",
+            Text(selectedDay?.format(dayFormat) ?: tr("События месяца"),
                 fontFamily = FontFamily.Serif, color = Paper, fontSize = 28.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 eventFilters.forEach { (type, label) ->
                     FilterChip(selected = selectedType == type, onClick = { selectedType = type },
-                        label = { Text(label) })
+                        label = { Text(tr(label)) })
                 }
             }
             if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            if (!loading && result.moonPhasesUnavailable) Text("Не удалось загрузить фазы Луны.",
+            if (!loading && result.moonPhasesUnavailable) Text(tr("Не удалось загрузить фазы Луны."),
                 style = MaterialTheme.typography.bodySmall)
-            if (bookmarkError) Text("Не удалось сохранить закладку.")
-            if (!loading && visibleEvents.isEmpty()) Text(
+            if (bookmarkError) Text(tr("Не удалось сохранить закладку."))
+            if (!loading && visibleEvents.isEmpty()) Text(tr(
                 when {
                     selectedDay != null -> "На выбранный день нет событий с текущим фильтром."
                     selectedType != null -> "В этом месяце нет событий выбранного типа."
                     else -> "В расписании на этот месяц пока нет событий."
-                }, color = Mist)
+                }), color = Mist)
             if (!loading && visibleEvents.isEmpty()) selectedDay?.let { date ->
                 val dateText = date.toString()
                 val exact by remember(model, dateText) { model.observeByDate(dateText) }.collectAsState(initial = null)
@@ -213,7 +215,7 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                     EventPhoto(presentation, date, onOpenPhoto)
                     if (exact == null && state is RefreshState.Error && allowed) {
                         Text((state as RefreshState.Error).message, color = Mist)
-                        TextButton(onClick = { model.loadDate(dateText) }) { Text("Повторить загрузку") }
+                        TextButton(onClick = { model.loadDate(dateText) }) { Text(tr("Повторить загрузку")) }
                     }
                 }
             }
@@ -242,8 +244,8 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                         Text(event.title, style = MaterialTheme.typography.titleLarge, color = Paper)
                         EventPhoto(presentation, eventDate, onOpenPhoto)
                         if (exactPhoto == null && photoState is RefreshState.Error && requestAllowed) {
-                            Text((photoState as RefreshState.Error).message, color = Mist)
-                            TextButton(onClick = { model.loadDate(photoDate) }) { Text("Повторить загрузку") }
+                            Text(tr((photoState as RefreshState.Error).message), color = Mist)
+                            TextButton(onClick = { model.loadDate(photoDate) }) { Text(tr("Повторить загрузку")) }
                         }
                         event.timingNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Mist) }
                         event.visibilityNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Mist) }
@@ -277,12 +279,12 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = if (wide) 32.dp else 16.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("АСТАНА   /   КАЛЕНДАРЬ", style = MaterialTheme.typography.labelMedium,
+            Text(tr("АСТАНА   /   КАЛЕНДАРЬ"), style = MaterialTheme.typography.labelMedium,
                 fontFamily = FontFamily.Monospace, color = Tide, letterSpacing = 2.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ночное небо", fontSize = if (wide) 44.sp else 32.sp, color = Paper,
+                Text(tr("Ночное небо"), fontSize = if (wide) 44.sp else 32.sp, color = Paper,
                     fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
-                TextButton(onClick = { selectDate(today) }) { Text("Сегодня") }
+                TextButton(onClick = { selectDate(today) }) { Text(tr("Сегодня")) }
             }
             if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Box(Modifier.weight(1f)) { picker() }
@@ -309,16 +311,16 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                         pickerState.selectedDateMillis?.let { selectDate(pickerDate(it)) }
                         showDatePicker = false
                     }
-                ) { Text("Показать") }
+                ) { Text(tr("Показать")) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(tr("Отмена")) } }
         ) {
             DatePicker(
                 state = pickerState,
                 title = {
                     Column(Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp)) {
-                        Text("Выберите дату", style = MaterialTheme.typography.labelLarge)
-                        Text("Нажмите на год для быстрого перехода", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Выберите дату"), style = MaterialTheme.typography.labelLarge)
+                        Text(tr("Нажмите на год для быстрого перехода"), style = MaterialTheme.typography.bodySmall)
                     }
                 },
                 headline = {
@@ -367,17 +369,17 @@ private fun EventPhoto(
             color = Tide, style = MaterialTheme.typography.labelMedium
         )
         Text(entry.title, color = Paper, style = MaterialTheme.typography.bodyMedium)
-        statusText?.let { Text(it, color = Mist, style = MaterialTheme.typography.bodySmall) }
+        statusText?.let { Text(tr(it), color = Mist, style = MaterialTheme.typography.bodySmall) }
         if (presentation.status == CalendarPhotoStatus.LOADING) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
-        TextButton(onClick = { onOpenPhoto(entry.date) }) { Text("Открыть описание →") }
+        TextButton(onClick = { onOpenPhoto(entry.date) }) { Text(tr("Открыть описание →")) }
     } else {
         Column(
             Modifier.fillMaxWidth().background(Color(0xff25373b), RoundedCornerShape(12.dp)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(statusText ?: "Снимок пока недоступен.", color = Mist)
+            Text(tr(statusText ?: "Снимок пока недоступен."), color = Mist)
             if (presentation.status == CalendarPhotoStatus.LOADING) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -394,7 +396,7 @@ private fun ReminderPermission() {
     val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { allowed = it }
     if (!allowed) TextButton(onClick = { launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
-        Text("Включить напоминания о событиях")
+        Text(tr("Включить напоминания о событиях"))
     }
 }
 

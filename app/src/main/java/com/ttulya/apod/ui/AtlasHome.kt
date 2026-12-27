@@ -46,11 +46,11 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("NASA  /  APOD", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, letterSpacing = 2.sp)
-                    Text("Атлас неба", style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
+                    Text(tr("NASA  /  APOD"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, letterSpacing = 2.sp)
+                    Text(tr("Атлас неба"), style = MaterialTheme.typography.headlineLarge, fontFamily = FontFamily.Serif)
                 }
                 TextButton(onClick = model::refresh, enabled = state !is RefreshState.Loading) {
-                    Text(if (state is RefreshState.Loading) "Обновляем…" else "Обновить")
+                    Text(tr(if (state is RefreshState.Loading) "Обновляем…" else "Обновить"))
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -73,18 +73,18 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
                     Modifier.fillMaxWidth().background(Paper, Atlas.frame).padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(today.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ru-RU"))), color = Ink, style = MaterialTheme.typography.labelLarge)
-                    Text("Снимок за эту дату пока не загрузился", color = Ink, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
-                    Text("Проверьте интернет и попробуйте снова. В архиве есть другие фотографии NASA.", color = Ink, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = model::refresh) { Text("Загрузить снимок") }
+                    Text(formatApodDate(today.toString()), color = Ink, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Снимок за эту дату пока не загрузился"), color = Ink, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
+                    Text(tr("Проверьте интернет и попробуйте снова. В архиве есть другие фотографии NASA."), color = Ink, style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = model::refresh) { Text(tr("Загрузить снимок")) }
                 }
             }
             if (state is RefreshState.Error) {
-                Text((state as RefreshState.Error).message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr((state as RefreshState.Error).message), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val related = archive.filterNot { it.date == articleEntry?.date }.take(if (wide) 3 else 2)
             if (related.isNotEmpty()) {
-                Text("Из фотоархива", style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
+                Text(tr("Из фотоархива"), style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     related.forEach { item ->
                         Column(Modifier.weight(1f).clickable { onOpen(item.date) }) {
@@ -108,7 +108,7 @@ private fun Cover(entry: ApodEntry, modifier: Modifier, open: () -> Unit) {
         ApodArtwork(entry, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.24f to Color.Transparent, 1f to Color.Black.copy(alpha = .94f))))
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
-            Text(if (entry.date == today) "ПУБЛИКАЦИЯ ДНЯ" else "ИЗ АРХИВА NASA", color = Color.White, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+            Text(tr(if (entry.date == today) "ПУБЛИКАЦИЯ ДНЯ" else "ИЗ АРХИВА NASA"), color = Color.White, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
             Text(entry.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -121,7 +121,7 @@ private fun ArticleNote(entry: ApodEntry, model: ApodViewModel, modifier: Modifi
         Text(entry.explanation, color = Ink, style = MaterialTheme.typography.bodyLarge, maxLines = excerptLines, overflow = TextOverflow.Ellipsis)
         HorizontalDivider(color = Ink.copy(alpha = .22f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = open) { Text("Открыть публикацию", color = Ink, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = open) { Text(tr("Открыть публикацию"), color = Ink, fontWeight = FontWeight.Bold) }
             IconToggleButton(checked = entry.isFavorite, onCheckedChange = { model.setFavorite(entry.date, it) }) {
                 AtlasIcon(if (entry.isFavorite) "saved" else "favorites", if (entry.isFavorite) "Убрать из избранного" else "В избранное", Ink)
             }

@@ -15,7 +15,20 @@ internal class AppNotifier(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val preferences = context.getSharedPreferences("notification_state", Context.MODE_PRIVATE)
 
+    fun showDailyReminder() {
+        if (!isAllowed()) return
+        createChannels()
+        val kk = context.getSharedPreferences("atlas_settings", Context.MODE_PRIVATE).getString("language", "ru") == "kk"
+        val notification = Notification.Builder(context, APOD_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_gallery)
+            .setContentTitle(if (kk) "Аспан атласы" else "Атлас неба")
+            .setContentText(if (kk) "Бүгінгі NASA суретін көріңіз" else "Посмотрите сегодняшний снимок NASA")
+            .setContentIntent(openAppIntent()).setAutoCancel(true).build()
+        try { manager.notify(1002, notification) } catch (_: SecurityException) { }
+    }
+
     fun showNewApod(date: String, title: String): Boolean = synchronized(this) {
+        if (!context.getSharedPreferences("atlas_settings", Context.MODE_PRIVATE).getBoolean("new_photos", true)) return false
         if (preferences.getString("last_apod_date", null) == date || !isAllowed()) return false
         createChannels()
         val notification = Notification.Builder(context, APOD_CHANNEL)
@@ -36,6 +49,7 @@ internal class AppNotifier(private val context: Context) {
     }
 
     fun showEventReminder(key: String, title: String, date: String): Boolean = synchronized(this) {
+        if (!context.getSharedPreferences("atlas_settings", Context.MODE_PRIVATE).getBoolean("event_notifications", true)) return false
         if (preferences.getString("last_event_$key", null) == date || !isAllowed()) return false
         createChannels()
         val notification = Notification.Builder(context, EVENT_CHANNEL)

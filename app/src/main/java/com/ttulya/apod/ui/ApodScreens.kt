@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,12 +69,27 @@ fun ArchiveScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
     val refreshState by model.refreshState.collectAsState()
     var query by remember { mutableStateOf("") }
     var historyMode by rememberSaveable { mutableStateOf(false) }
+    var timelineMode by rememberSaveable { mutableStateOf(false) }
+    var year by rememberSaveable { mutableIntStateOf(0) }
+    var month by rememberSaveable { mutableIntStateOf(0) }
+    var media by rememberSaveable { mutableStateOf("all") }
+    var offline by rememberSaveable { mutableStateOf(false) }
+    if (timelineMode) {
+        TimelineScreen(model, onOpen) { timelineMode = false }
+        return
+    }
     if (historyMode) {
         DayInHistoryScreen(model, onOpen) { historyMode = false }
         return
     }
-    val filtered = remember(archive, query) {
-        archive.filter { it.title.contains(query, ignoreCase = true) || it.date.contains(query) }
+    val filtered = remember(archive, query, year, month, media, offline) {
+        archive.filter { entry ->
+            val date = runCatching { LocalDate.parse(entry.date) }.getOrNull()
+            (entry.title.contains(query, ignoreCase = true) || entry.date.contains(query)) &&
+                (year == 0 || date?.year == year) && (month == 0 || date?.monthValue == month) &&
+                (media == "all" || entry.mediaType == media) &&
+                (!offline || entry.localImagePath?.let { File(it).isFile } == true)
+        }
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -90,24 +106,26 @@ fun ArchiveScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
             ) {
                 Box(Modifier.size(42.dp).background(Atlas.amber, RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center) {
-                    Text("✦", color = Atlas.night, style = MaterialTheme.typography.headlineSmall)
+                    Text(tr("✦"), color = Atlas.night, style = MaterialTheme.typography.headlineSmall)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Этот день в истории", color = Atlas.paper, style = MaterialTheme.typography.titleLarge,
+                    Text(tr("Этот день в истории"), color = Atlas.paper, style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold)
-                    Text("Снимки NASA за эту дату в разные годы", color = Atlas.mist,
+                    Text(tr("Снимки NASA за эту дату в разные годы"), color = Atlas.mist,
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Text("→", color = Atlas.amber, style = MaterialTheme.typography.headlineSmall)
+                Text(tr("→"), color = Atlas.amber, style = MaterialTheme.typography.headlineSmall)
             }
             Spacer(Modifier.height(18.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Поиск по дате или названию") },
+                label = { Text(tr("Поиск по дате или названию")) },
                 singleLine = true
             )
+            TextButton(onClick = { timelineMode = true }) { Text(tr("Лента времени")) }
+            ArchiveFilters(year, month, media, offline, { year = it }, { month = it }, { media = it }, { offline = it })
             Spacer(Modifier.height(14.dp))
             when {
                 archive.isEmpty() && refreshState is RefreshState.Loading -> Box(
@@ -158,20 +176,26 @@ fun DetailScreen(model: ApodViewModel, date: String, onBack: () -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth().padding(Atlas.gutter),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        TextButton(onClick = onBack) { Text("← Назад") }
+        TextButton(onClick = onBack) { Text(tr("← Назад")) }
         if (entry == null) {
             MessageCard("Запись не найдена", "Этого снимка пока нет в архиве.", null, null)
         } else {
             val item = entry!!
             ScreenHeading("ИСТОРИЯ СНИМКА", item.title, formatApodDate(item.date))
-            ApodArtwork(item, Modifier.fillMaxWidth().height(300.dp), scale = ContentScale.Fit)
+            var showPhoto by remember(item.date) { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(item.date) { showPhoto = true }
+            androidx.compose.animation.AnimatedVisibility(visible = showPhoto,
+                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically()) {
+                ApodArtwork(item, Modifier.fillMaxWidth().height(300.dp), scale = ContentScale.Fit)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 MediaBadge(item)
                 FavoriteButton(item, model)
             }
+            PhotoActions(item)
             if (item.mediaType == "video") {
                 Button(onClick = { runCatching { uriHandler.openUri(item.url) } }) {
-                    Text("Открыть видео NASA")
+                    Text(tr("Открыть видео NASA"))
                 }
             }
             Text(item.explanation, modifier = Modifier.widthIn(max = 640.dp), style = MaterialTheme.typography.bodyLarge, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight)
@@ -190,20 +214,20 @@ fun FavoritesScreen(model: ApodViewModel, onOpen: (String) -> Unit, onBrowse: ()
         Spacer(Modifier.height(20.dp))
         ScreenHeading("ЛИЧНЫЙ АРХИВ", "Избранное", "Сохранено · ${favorites.size + bookmarks.size}")
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = { addDialog = true }) { Text("+ Добавить космический объект") }
+        OutlinedButton(onClick = { addDialog = true }) { Text(tr("+ Добавить космический объект")) }
         Spacer(Modifier.height(16.dp))
         if (favorites.isEmpty() && bookmarks.isEmpty()) {
             MessageCard("Пока нет закладок", "Откройте снимок и нажмите «В избранное». Сохранённые снимки появятся здесь.", "Выбрать снимок", onBrowse)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (favorites.isNotEmpty()) {
-                    item { Text("Фотографии NASA", style = MaterialTheme.typography.titleMedium) }
+                    item { Text(tr("Фотографии NASA"), style = MaterialTheme.typography.titleMedium) }
                     items(favorites, key = { "photo:${it.date}" }) { item ->
                         EntryRow(item, onClick = { onOpen(item.date) })
                     }
                 }
                 if (bookmarks.isNotEmpty()) {
-                    item { Text("События и объекты", style = MaterialTheme.typography.titleMedium) }
+                    item { Text(tr("События и объекты"), style = MaterialTheme.typography.titleMedium) }
                     items(bookmarks, key = { "bookmark:${it.id}" }) { item ->
                         BookmarkRow(item, onRemove = { model.removeBookmark(item.id) })
                     }
@@ -227,8 +251,8 @@ fun FavoritesScreen(model: ApodViewModel, onOpen: (String) -> Unit, onBrowse: ()
 private fun ScreenHeading(kicker: String, title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(kicker, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
-        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(title), style = MaterialTheme.typography.headlineLarge, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+        Text(tr(subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -241,7 +265,7 @@ private fun EntryRow(entry: ApodEntry, onClick: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(formatApodDate(entry.date), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                 Text(entry.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                Text(if (entry.mediaType == "video") "Видео" else "Фото", style = MaterialTheme.typography.bodySmall)
+                Text(tr(if (entry.mediaType == "video") "Видео" else "Фото"), style = MaterialTheme.typography.bodySmall)
             }
             if (entry.isFavorite) AtlasIcon("saved", "В избранном", Atlas.amber)
         }
@@ -253,6 +277,7 @@ internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier, scale:
     val imagePath = entry.localImagePath?.let(::File)?.takeIf { it.isFile } 
     val model = imagePath ?: if (entry.mediaType == "video") entry.thumbnailUrl else entry.url
     var imageError by remember(model) { mutableStateOf(false) }
+    var loading by remember(model) { mutableStateOf(model != null) }
     Box(
         modifier = modifier.background(
             Atlas.panel,
@@ -261,20 +286,21 @@ internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier, scale:
         contentAlignment = Alignment.Center
     ) {
         if (model != null) {
+            if (loading) PhotoPlaceholder()
             AsyncImage(
                 model = model,
                 contentDescription = entry.title,
                 contentScale = scale,
                 modifier = Modifier.fillMaxSize(),
-                onSuccess = { imageError = false },
-                onError = { imageError = true }
+                onSuccess = { imageError = false; loading = false },
+                onError = { imageError = true; loading = false }
             )
         }
         if (model == null || imageError) {
-            Text(if (entry.mediaType == "video") "▶ Видео NASA" else "Снимок недоступен", color = Color.White)
+            Text(tr(if (entry.mediaType == "video") "▶ Видео NASA" else "Снимок недоступен"), color = Color.White)
         } else if (entry.mediaType == "video") {
             Surface(color = Color.Black.copy(alpha = 0.65f), shape = RoundedCornerShape(14.dp)) {
-                Text("▶ Видео", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White)
+                Text(tr("▶ Видео"), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White)
             }
         }
     }
@@ -282,8 +308,8 @@ internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier, scale:
 
 @Composable
 private fun FavoriteButton(entry: ApodEntry, model: ApodViewModel) {
-    FilledTonalButton(onClick = { model.setFavorite(entry.date, !entry.isFavorite) }) {
-        Text(if (entry.isFavorite) "Сохранено" else "В избранное")
+    FilledTonalButton(onClick = { model.setFavorite(entry.date, !entry.isFavorite) }, modifier = favoriteMotion(entry.isFavorite)) {
+        Text(tr(if (entry.isFavorite) "Сохранено" else "В избранное"))
     }
 }
 
@@ -291,7 +317,7 @@ private fun FavoriteButton(entry: ApodEntry, model: ApodViewModel) {
 private fun MediaBadge(entry: ApodEntry) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
         Text(
-            if (entry.mediaType == "video") "ВИДЕО" else "ФОТО",
+            tr(if (entry.mediaType == "video") "ВИДЕО" else "ФОТО"),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             style = MaterialTheme.typography.labelSmall
         )
@@ -302,7 +328,7 @@ private fun MediaBadge(entry: ApodEntry) {
 private fun LoadingArtwork() {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        Text("Загружаем публикации…", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Загружаем публикации…"), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -310,9 +336,9 @@ private fun LoadingArtwork() {
 private fun MessageCard(title: String, message: String, buttonText: String?, onClick: (() -> Unit)?) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(message, style = MaterialTheme.typography.bodyMedium)
-            if (buttonText != null && onClick != null) Button(onClick = onClick) { Text(buttonText) }
+            Text(tr(title), style = MaterialTheme.typography.titleLarge)
+            Text(tr(message), style = MaterialTheme.typography.bodyMedium)
+            if (buttonText != null && onClick != null) Button(onClick = onClick) { Text(tr(buttonText)) }
         }
     }
 }
@@ -329,14 +355,14 @@ private fun BookmarkRow(bookmark: SpaceBookmark, onRemove: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (bookmark.kind == "event") "СОБЫТИЕ" else "ОБЪЕКТ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(tr(if (bookmark.kind == "event") "СОБЫТИЕ" else "ОБЪЕКТ"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             Text(bookmark.title, style = MaterialTheme.typography.titleMedium)
             Text(bookmark.description, maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 bookmark.sourceUrl?.let { url ->
-                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) { Text("Источник") }
+                    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) { Text(tr("Источник")) }
                 }
-                TextButton(onClick = onRemove) { Text("Убрать") }
+                TextButton(onClick = onRemove) { Text(tr("Убрать")) }
             }
         }
     }
@@ -348,22 +374,26 @@ private fun AddBookmarkDialog(onDismiss: () -> Unit, onSave: (String, String) ->
     var description by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Космический объект") },
+        title = { Text(tr("Космический объект")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Название") }, singleLine = true)
-                OutlinedTextField(description, { description = it }, label = { Text("Описание") }, minLines = 3)
+                OutlinedTextField(title, { title = it }, label = { Text(tr("Название")) }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text(tr("Описание")) }, minLines = 3)
             }
         },
         confirmButton = {
             TextButton(onClick = { onSave(title.trim(), description.trim()) }, enabled = title.isNotBlank()) {
-                Text("Сохранить")
+                Text(tr("Сохранить"))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена")) } }
     )
 }
 
-internal fun formatApodDate(value: String): String = runCatching {
-    LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ru-RU")))
+@Composable
+internal fun formatApodDate(value: String): String {
+    val locale = Locale.forLanguageTag(if (LocalAtlasLanguage.current == "kk") "kk-KZ" else "ru-RU")
+    return runCatching {
+    LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
 }.getOrDefault(value)
+}

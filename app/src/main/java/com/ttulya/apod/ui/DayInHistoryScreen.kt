@@ -41,12 +41,12 @@ fun DayInHistoryScreen(model: ApodViewModel, onOpen: (String) -> Unit, onBack: (
             .forEach { model.loadDate(it.toString()) }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = Atlas.gutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(onClick = onBack) { Text("← Фотоархив") }
-        Text("Этот день в истории", style = MaterialTheme.typography.headlineLarge)
-        Text("Публикации NASA APOD за этот день и месяц в разные годы.", color = Atlas.mist)
+        TextButton(onClick = onBack) { Text(tr("← Фотоархив")) }
+        Text(tr("Этот день в истории"), style = MaterialTheme.typography.headlineLarge)
+        Text(tr("Публикации NASA APOD за этот день и месяц в разные годы."), color = Atlas.mist)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(input, { input = it; invalid = false }, Modifier.weight(1f),
-                label = { Text("День и месяц · ДД.ММ") }, singleLine = true, isError = invalid)
+                label = { Text(tr("День и месяц · ДД.ММ")) }, singleLine = true, isError = invalid)
             Button(onClick = {
                 val parsed = runCatching { LocalDate.parse(input.trim() + ".2000", DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT)) }.getOrNull()
                 if (parsed == null) invalid = true else {
@@ -54,9 +54,9 @@ fun DayInHistoryScreen(model: ApodViewModel, onOpen: (String) -> Unit, onBack: (
                     count = 5
                     invalid = false
                 }
-            }) { Text("Найти") }
+            }) { Text(tr("Найти")) }
         }
-        if (invalid) Text("Введите дату в формате ДД.ММ, например 27.12.", color = MaterialTheme.colorScheme.error)
+        if (invalid) Text(tr("Введите дату в формате ДД.ММ, например 27.12."), color = MaterialTheme.colorScheme.error)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(visible, key = { it.toString() }) { date ->
                 val key = date.toString()
@@ -66,20 +66,20 @@ fun DayInHistoryScreen(model: ApodViewModel, onOpen: (String) -> Unit, onBack: (
                     if (entry != null) {
                         ApodArtwork(entry, Modifier.fillMaxWidth().height(200.dp).clip(Atlas.frame).clickable { onOpen(key) })
                         Text(entry.title, style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = { onOpen(key) }) { Text("Открыть публикацию") }
+                        TextButton(onClick = { onOpen(key) }) { Text(tr("Открыть публикацию")) }
                     } else if (states[key] == DatePhotoLoadState.UNAVAILABLE) {
-                        Text("NASA не вернула публикацию за эту дату.", color = Atlas.mist)
-                        TextButton(onClick = { model.loadDate(key) }) { Text("Повторить запрос") }
+                        Text(tr("NASA не вернула публикацию за эту дату."), color = Atlas.mist)
+                        TextButton(onClick = { model.loadDate(key) }) { Text(tr("Повторить запрос")) }
                     } else {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text("Запрашиваем NASA…", color = Atlas.mist)
+                        Text(tr("Запрашиваем NASA…"), color = Atlas.mist)
                     }
                 }
             }
             if (count < dates.size) item {
-                OutlinedButton(onClick = { count += 5 }, modifier = Modifier.fillMaxWidth()) { Text("Показать более ранние годы") }
+                OutlinedButton(onClick = { count += 5 }, modifier = Modifier.fillMaxWidth()) { Text(tr("Показать более ранние годы")) }
             }
-            if (dates.isEmpty()) item { Text("За выбранный день публикаций APOD ещё нет.", color = Atlas.mist) }
+            if (dates.isEmpty()) item { Text(tr("За выбранный день публикаций APOD ещё нет."), color = Atlas.mist) }
         }
     }
 }

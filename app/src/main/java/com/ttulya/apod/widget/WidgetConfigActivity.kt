@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ttulya.apod.ui.theme.ApodTheme
+import com.ttulya.apod.ui.tr
+import com.ttulya.apod.ui.LocalAtlasLanguage
+import androidx.compose.runtime.CompositionLocalProvider
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -41,7 +44,8 @@ class WidgetConfigActivity : ComponentActivity() {
         val today = LocalDate.now(ZoneId.of("America/New_York"))
         val saved = WidgetStore.load(this, id, today)
         setContent {
-            ApodTheme {
+            CompositionLocalProvider(LocalAtlasLanguage provides getSharedPreferences("atlas_settings", MODE_PRIVATE).getString("language", "ru") .orEmpty()) {
+                ApodTheme {
                 WidgetConfig(
                     initial = saved,
                     today = today,
@@ -52,6 +56,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         finish()
                     }
                 )
+            }
             }
         }
     }
@@ -75,36 +80,36 @@ private fun WidgetConfig(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Виджет NASA", style = MaterialTheme.typography.headlineMedium)
-        Text("Показывайте снимок дня или сравнивайте один день в разных годах.")
+        Text(tr("Виджет NASA"), style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Показывайте снимок дня или сравнивайте один день в разных годах."))
         Row {
             RadioButton(selected = followsToday, onClick = { followsToday = true })
-            Text("Сегодня", modifier = Modifier.padding(top = 12.dp))
+            Text(tr("Сегодня"), modifier = Modifier.padding(top = 12.dp))
         }
         Row {
             RadioButton(selected = !followsToday, onClick = { followsToday = false })
-            Text("Выбранный день", modifier = Modifier.padding(top = 12.dp))
+            Text(tr("Выбранный день"), modifier = Modifier.padding(top = 12.dp))
         }
         if (!followsToday) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = day,
                     onValueChange = { day = it.filter(Char::isDigit).take(2) },
-                    label = { Text("День") },
+                    label = { Text(tr("День")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = month,
                     onValueChange = { month = it.filter(Char::isDigit).take(2) },
-                    label = { Text("Месяц") },
+                    label = { Text(tr("Месяц")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f)
                 )
             }
-            if (!valid) Text("Введите существующую дату.", color = MaterialTheme.colorScheme.error)
+            if (!valid) Text(tr("Введите существующую дату."), color = MaterialTheme.colorScheme.error)
         }
-        Text("Стрелки на виджете переключают годы. Для 29 февраля будут показаны только високосные годы.")
+        Text(tr("Стрелки на виджете переключают годы. Для 29 февраля будут показаны только високосные годы."))
         Button(
             enabled = valid,
             modifier = Modifier.fillMaxWidth(),
@@ -112,6 +117,6 @@ private fun WidgetConfig(
                 onSave(followsToday, if (followsToday) today.monthValue else monthValue!!,
                     if (followsToday) today.dayOfMonth else dayValue!!)
             }
-        ) { Text("Сохранить") }
+        ) { Text(tr("Сохранить")) }
     }
 }
