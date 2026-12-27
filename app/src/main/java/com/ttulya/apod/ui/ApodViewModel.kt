@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
@@ -22,6 +24,9 @@ sealed interface RefreshState {
     data object Ready : RefreshState
     data class Error(val message: String) : RefreshState
 }
+
+// UI-only state of a single APOD date request; the repository still owns the data.
+enum class DatePhotoLoadState { LOADING, READY, UNAVAILABLE }
 
 class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
     val archive: StateFlow<List<ApodEntry>> = repository.observeArchive()
@@ -37,16 +42,21 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
     val refreshState: StateFlow<RefreshState> = _refreshState
 
     private var refreshStarted = false
-    private val requestedDates = mutableSetOf<String>()
+    private val _datePhotoStates = MutableStateFlow<Map<String, DatePhotoLoadState>>(emptyMap())
+    val datePhotoStates = _datePhotoStates.asStateFlow()
 
     init { refresh() }
 
     fun observeByDate(date: String): Flow<ApodEntry?> = repository.observeByDate(date)
 
     fun loadDate(date: String) {
-        if (!requestedDates.add(date)) return
+        // Preserve one request per date, but let the calendar distinguish loading from failure.
+        if (_datePhotoStates.value.containsKey(date)) return
+        _datePhotoStates.update { it + (date to DatePhotoLoadState.LOADING) }
         viewModelScope.launch {
-            repository.refreshByDate(date)
+            val result = repository.refreshByDate(date)
+            val state = if (result.isSuccess) DatePhotoLoadState.READY else DatePhotoLoadState.UNAVAILABLE
+            _datePhotoStates.update { it + (date to state) }
         }
     }
 
