@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class ApodDaoTest {
@@ -56,6 +57,27 @@ class ApodDaoTest {
         bookmarks.remove("moon")
         assertTrue(bookmarks.observeBookmarks().first().isEmpty())
         assertFalse(dao.observeArchive().first().isEmpty())
+    }
+
+    @Test fun imageCanBeRestoredFromRoomWithoutNetwork() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val date = "2026-12-18"
+        val source = File.createTempFile("apod-test-", ".jpg", context.cacheDir)
+        val bytes = ByteArray(600_000) { (it % 251).toByte() }
+        source.writeBytes(bytes)
+        val archive = RoomImageArchive(context, database)
+        try {
+            database.apodDao().upsertPreservingSavedState(sample(date).copy(localImagePath = source.absolutePath))
+            archive.reconcile()
+            assertTrue(database.imageChunkDao().count(date) > 1)
+            assertTrue(source.delete())
+            archive.reconcile()
+            val restored = File(database.apodDao().getByDate(date)!!.localImagePath!!)
+            assertTrue(bytes.contentEquals(restored.readBytes()))
+            restored.delete()
+        } finally {
+            source.delete()
+        }
     }
 
     private fun sample(date: String) = ApodEntity(
