@@ -40,13 +40,13 @@ fun ApodApp() {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (selectedRoute != DetailRoute) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     listOf(
-                        Triple(TodayRoute, "Сегодня", "✦"),
-                        Triple(ArchiveRoute, "Архив", "▦"),
-                        Triple(EventsRoute, "Календарь", "☾"),
-                        Triple(FavoritesRoute, "Избранное", "♥")
-                    ).forEach { (route, label, symbol) ->
+                        TodayRoute to "Сегодня",
+                        ArchiveRoute to "Архив",
+                        EventsRoute to "Календарь",
+                        FavoritesRoute to "Избранное"
+                    ).forEach { (route, label) ->
                         NavigationBarItem(
                             selected = selectedRoute == route,
                             onClick = {
@@ -56,7 +56,7 @@ fun ApodApp() {
                                     restoreState = true
                                 }
                             },
-                            icon = { Text(symbol) },
+                            icon = { AtlasIcon(route, null, androidx.compose.material3.LocalContentColor.current) },
                             label = { Text(label) }
                         )
                     }
@@ -85,4 +85,16 @@ fun ApodApp() {
             }
         }
     }
+}
+
+@Composable
+internal fun AtlasIcon(route: String, description: String?, tint: androidx.compose.ui.graphics.Color) {
+    val icon = when (route) {
+        TodayRoute -> com.ttulya.apod.R.drawable.atlas_today
+        ArchiveRoute -> com.ttulya.apod.R.drawable.atlas_archive
+        EventsRoute -> com.ttulya.apod.R.drawable.atlas_events
+        "saved" -> com.ttulya.apod.R.drawable.atlas_saved
+        else -> com.ttulya.apod.R.drawable.atlas_favorites
+    }
+    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), description, tint = tint)
 }

@@ -22,6 +22,10 @@ class DefaultApodRepository(
         local.upsert(remote.fetchToday())
     }
 
+    override suspend fun refreshByDate(date: String): Result<Unit> = runCatching {
+        local.upsert(remote.fetchByDate(date))
+    }
+
     override suspend fun setFavorite(date: String, favorite: Boolean) = local.setFavorite(date, favorite)
 
     override suspend fun saveBookmark(bookmark: SpaceBookmark) = local.saveBookmark(bookmark)

@@ -8,5 +8,10 @@ data class AstronomyEvent(
     val title: String,
     val type: AstronomyEventType,
     val time: ZonedDateTime,
-    val sourceUrl: String
+    val sourceUrl: String,
+    val id: String = "${type.name}:${time.toInstant()}",
+    val sourceYear: Int? = null,
+    val hasExactTime: Boolean = true,
+    val timingNote: String? = null,
+    val visibilityNote: String? = null
 )

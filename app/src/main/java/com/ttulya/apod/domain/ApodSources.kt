@@ -27,6 +27,7 @@ interface ApodRepository {
     fun observeFavorites(): Flow<List<ApodEntry>>
     fun observeBookmarks(): Flow<List<SpaceBookmark>>
     suspend fun refreshToday(): Result<Unit>
+    suspend fun refreshByDate(date: String): Result<Unit>
     suspend fun setFavorite(date: String, favorite: Boolean)
     suspend fun saveBookmark(bookmark: SpaceBookmark)
     suspend fun removeBookmark(id: String)

@@ -44,6 +44,9 @@ interface ApodDao {
     @Query("UPDATE apod_entries SET localImagePath = :path WHERE date = :date")
     suspend fun setLocalImagePath(date: String, path: String)
 
+    @Query("UPDATE apod_entries SET localImagePath = :path WHERE date = :date AND (localImagePath IS NULL OR localImagePath = '')")
+    suspend fun fillMissingImagePath(date: String, path: String)
+
     @Query("UPDATE apod_entries SET isFavorite = :favorite WHERE date = :date")
     suspend fun setFavorite(date: String, favorite: Boolean)
 }

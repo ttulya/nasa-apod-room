@@ -6,6 +6,10 @@ import com.ttulya.apod.domain.ApodLocalSource
 import com.ttulya.apod.domain.SpaceBookmark
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class RoomApodLocalSource(
     context: Context,
@@ -14,6 +18,12 @@ class RoomApodLocalSource(
 ) : ApodLocalSource {
     private val apodDao = database.apodDao()
     private val bookmarkDao = database.bookmarkDao()
+
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            OfflineGallery(context.applicationContext, apodDao).install()
+        }
+    }
 
     override fun observeArchive(): Flow<List<ApodEntry>> =
         apodDao.observeArchive().map { entries -> entries.map(ApodEntity::toEntry) }

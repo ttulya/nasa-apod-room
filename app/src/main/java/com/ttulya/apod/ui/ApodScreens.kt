@@ -53,56 +53,6 @@ import java.util.Locale
 import java.util.UUID
 
 @Composable
-fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
-    val archive by model.archive.collectAsState()
-    val refreshState by model.refreshState.collectAsState()
-    val entry = archive.firstOrNull()
-
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        ScreenHeading("NASA APOD", "Последний снимок NASA", "Дата снимка указана на карточке")
-        when {
-            entry == null && refreshState is RefreshState.Loading -> LoadingArtwork()
-            entry == null && refreshState is RefreshState.Error -> MessageCard(
-                "Не удалось получить снимок",
-                (refreshState as RefreshState.Error).message,
-                "Повторить",
-                model::refresh
-            )
-            entry == null -> MessageCard(
-                "Пока нет снимков",
-                "Обновите страницу, чтобы получить фотографию дня от NASA.",
-                "Обновить",
-                model::refresh
-            )
-            else -> {
-                if (refreshState is RefreshState.Error) {
-                    OfflineNotice((refreshState as RefreshState.Error).message)
-                }
-                if (refreshState is RefreshState.Loading) {
-                    Text("Проверяем новый снимок…", color = MaterialTheme.colorScheme.primary)
-                }
-                ApodHero(entry, onOpen = { onOpen(entry.date) })
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(onClick = { onOpen(entry.date) }, modifier = Modifier.weight(1f)) {
-                        Text("Читать историю")
-                    }
-                    FavoriteButton(entry, model)
-                }
-                OutlinedButton(onClick = model::refresh, enabled = refreshState !is RefreshState.Loading) {
-                    Text("Обновить снимок")
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun ArchiveScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
     val archive by model.archive.collectAsState()
     val refreshState by model.refreshState.collectAsState()
@@ -187,7 +137,7 @@ fun FavoritesScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
         OutlinedButton(onClick = { addDialog = true }) { Text("+ Добавить космический объект") }
         Spacer(Modifier.height(16.dp))
         if (favorites.isEmpty() && bookmarks.isEmpty()) {
-            MessageCard("Здесь пока пусто", "Отметьте снимок сердцем или сохраните событие из календаря.", null, null)
+            MessageCard("Здесь пока пусто", "Сохраните фотографию или добавьте космический объект.", null, null)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (favorites.isNotEmpty()) {
@@ -221,22 +171,8 @@ fun FavoritesScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
 private fun ScreenHeading(kicker: String, title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(kicker, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text(title, style = MaterialTheme.typography.headlineLarge, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ApodHero(entry: ApodEntry, onOpen: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen), shape = RoundedCornerShape(24.dp)) {
-        Column {
-            ApodArtwork(entry, Modifier.fillMaxWidth().height(310.dp))
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(formatApodDate(entry.date), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text(entry.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text(entry.explanation, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
     }
 }
 
@@ -257,7 +193,7 @@ private fun EntryRow(entry: ApodEntry, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier) {
+internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier) {
     val imagePath = entry.localImagePath?.let(::File)?.takeIf { it.isFile } 
     val model = imagePath ?: if (entry.mediaType == "video") entry.thumbnailUrl else entry.url
     var imageError by remember(model) { mutableStateOf(false) }
@@ -381,6 +317,6 @@ private fun AddBookmarkDialog(onDismiss: () -> Unit, onSave: (String, String) ->
     )
 }
 
-private fun formatApodDate(value: String): String = runCatching {
+internal fun formatApodDate(value: String): String = runCatching {
     LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ru-RU")))
 }.getOrDefault(value)

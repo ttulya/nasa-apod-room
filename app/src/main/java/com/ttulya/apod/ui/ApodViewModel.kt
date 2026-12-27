@@ -7,6 +7,8 @@ import com.ttulya.apod.domain.ApodEntry
 import com.ttulya.apod.domain.ApodRepository
 import com.ttulya.apod.domain.SpaceBookmark
 import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,6 +36,8 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
     private val _refreshState = MutableStateFlow<RefreshState>(RefreshState.Loading)
     val refreshState: StateFlow<RefreshState> = _refreshState
 
+    private var refreshStarted = false
+
     init { refresh() }
 
     fun observeByDate(date: String): Flow<ApodEntry?> = repository.observeByDate(date)
@@ -43,10 +47,24 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
         refreshStarted = true
         _refreshState.value = RefreshState.Loading
         viewModelScope.launch {
-            _refreshState.value = repository.refreshToday().fold(
-                onSuccess = { RefreshState.Ready },
-                onFailure = { error -> RefreshState.Error(error.userMessage()) }
-            )
+            val today = LocalDate.now(ZoneId.of("Asia/Almaty"))
+            val todayResult = repository.refreshToday()
+            if (todayResult.isSuccess) {
+                _refreshState.value = RefreshState.Ready
+                return@launch
+            }
+            var fallbackResult: Result<Unit>? = null
+            for (yearsAgo in 1..20) {
+                val date = today.minusYears(yearsAgo.toLong())
+                val result = repository.refreshByDate(date.toString())
+                if (result.isSuccess) {
+                    fallbackResult = result
+                    break
+                }
+                fallbackResult = result
+            }
+            _refreshState.value = if (fallbackResult?.isSuccess == true) RefreshState.Ready
+            else RefreshState.Error(todayResult.exceptionOrNull()?.userMessage() ?: "Не удалось загрузить снимок NASA.")
         }
     }
 
@@ -62,10 +80,9 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
         viewModelScope.launch { repository.removeBookmark(id) }
     }
 
-    private var refreshStarted = false
 
     private fun Throwable.userMessage(): String = when (this) {
-        is IOException -> "Нет соединения с интернетом. Сохранённые снимки доступны в архиве."
+        is IOException -> "Не удалось связаться с NASA. Фотографии из архива доступны на устройстве."
         is HttpException -> "NASA временно не отвечает (код ${code()}). Попробуйте позже."
         else -> "Не удалось обновить снимок. Попробуйте ещё раз."
     }

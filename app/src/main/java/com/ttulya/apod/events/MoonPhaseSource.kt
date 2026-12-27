@@ -15,6 +15,9 @@ object MoonPhaseSource {
 
     fun load(context: Context, year: Int): List<AstronomyEvent> {
         require(year in 1700..2100)
+        if (year in 2025..2027) {
+            return context.assets.open("moon_phases/$year.json").bufferedReader().use { parse(it.readText()) }
+        }
         val cache = File(File(context.filesDir, "moon_phases").apply { mkdirs() }, "$year.json")
         val json = if (cache.exists()) {
             cache.readText()
