@@ -6,17 +6,24 @@ import androidx.lifecycle.viewModelScope
 import com.ttulya.apod.domain.ApodEntry
 import com.ttulya.apod.domain.ApodRepository
 import com.ttulya.apod.domain.SpaceBookmark
+import com.ttulya.apod.remote.ApodResponseException
+import com.google.gson.JsonParseException
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import retrofit2.HttpException
 
 sealed interface RefreshState {
@@ -44,19 +51,35 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
     private var refreshStarted = false
     private val _datePhotoStates = MutableStateFlow<Map<String, DatePhotoLoadState>>(emptyMap())
     val datePhotoStates = _datePhotoStates.asStateFlow()
+    private val _dateRefreshStates = MutableStateFlow<Map<String, RefreshState>>(emptyMap())
+    private val dateRequestSlots = Semaphore(2)
 
     init { refresh() }
 
     fun observeByDate(date: String): Flow<ApodEntry?> = repository.observeByDate(date)
 
+    fun observeDateRefreshState(date: String): Flow<RefreshState> = _dateRefreshStates
+        .map { it[date] ?: RefreshState.Loading }
+        .distinctUntilChanged()
+
     fun loadDate(date: String) {
-        // Preserve one request per date, but let the calendar distinguish loading from failure.
-        if (_datePhotoStates.value.containsKey(date)) return
+        // Keep successful results cached, while allowing a failed date to be retried.
+        val current = _datePhotoStates.value[date]
+        if (current == DatePhotoLoadState.LOADING || current == DatePhotoLoadState.READY) return
         _datePhotoStates.update { it + (date to DatePhotoLoadState.LOADING) }
+        _dateRefreshStates.update { it + (date to RefreshState.Loading) }
         viewModelScope.launch {
-            val result = repository.refreshByDate(date)
-            val state = if (result.isSuccess) DatePhotoLoadState.READY else DatePhotoLoadState.UNAVAILABLE
-            _datePhotoStates.update { it + (date to state) }
+            val result = dateRequestSlots.withPermit { repository.refreshByDate(date) }
+            if (result.isSuccess) {
+                _datePhotoStates.update { it + (date to DatePhotoLoadState.READY) }
+                _dateRefreshStates.update { it + (date to RefreshState.Ready) }
+            } else {
+                val error = result.exceptionOrNull()
+                _datePhotoStates.update { it + (date to DatePhotoLoadState.UNAVAILABLE) }
+                _dateRefreshStates.update {
+                    it + (date to RefreshState.Error(error?.toApodUserMessage() ?: "Не удалось загрузить снимок NASA."))
+                }
+            }
         }
     }
 
@@ -82,7 +105,7 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
                 fallbackResult = result
             }
             _refreshState.value = if (fallbackResult?.isSuccess == true) RefreshState.Ready
-            else RefreshState.Error(todayResult.exceptionOrNull()?.userMessage() ?: "Не удалось загрузить снимок NASA.")
+            else RefreshState.Error(todayResult.exceptionOrNull()?.toApodUserMessage() ?: "Не удалось загрузить снимок NASA.")
         }
     }
 
@@ -99,12 +122,6 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
     }
 
 
-    private fun Throwable.userMessage(): String = when (this) {
-        is IOException -> "Не удалось связаться с NASA. Фотографии из архива доступны на устройстве."
-        is HttpException -> "NASA временно не отвечает (код ${code()}). Попробуйте позже."
-        else -> "Не удалось обновить снимок. Попробуйте ещё раз."
-    }
-
     companion object {
         fun factory(repository: ApodRepository): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
@@ -115,4 +132,20 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
                 }
             }
     }
+}
+
+internal fun Throwable.toApodUserMessage(): String = when (this) {
+        is HttpException -> when (code()) {
+            400 -> "NASA не приняла выбранную дату. Проверьте дату и попробуйте снова."
+            401, 403 -> "NASA не приняла API-ключ. Проверьте NASA_API_KEY в настройках Gradle."
+            404 -> "NASA не нашла снимок за выбранную дату."
+            429 -> "NASA ограничила число запросов. Попробуйте позже."
+            in 500..599 -> "Сервер NASA временно недоступен. Попробуйте позже."
+            else -> "NASA ответила ошибкой (${code()}). Попробуйте позже."
+        }
+        is SocketTimeoutException -> "NASA долго не отвечает. Проверьте интернет и попробуйте снова."
+        is ApodResponseException, is JsonParseException -> "NASA прислала пустые или неполные данные. Попробуйте позже."
+        is IOException -> "Нет соединения с NASA. Сохранённые снимки доступны в архиве."
+        is IllegalArgumentException -> "Для этой даты снимок NASA недоступен. Выберите дату с 16 июня 1995 года по сегодняшний день."
+        else -> "Не удалось обновить снимок. Попробуйте ещё раз."
 }

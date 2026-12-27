@@ -1,5 +1,14 @@
 package com.ttulya.apod.ui
 
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import com.ttulya.apod.ui.theme.Atlas
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,10 +43,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -57,36 +67,82 @@ fun ArchiveScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
     val archive by model.archive.collectAsState()
     val refreshState by model.refreshState.collectAsState()
     var query by remember { mutableStateOf("") }
+    var historyMode by rememberSaveable { mutableStateOf(false) }
+    if (historyMode) {
+        DayInHistoryScreen(model, onOpen) { historyMode = false }
+        return
+    }
     val filtered = remember(archive, query) {
         archive.filter { it.title.contains(query, ignoreCase = true) || it.date.contains(query) }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Spacer(Modifier.height(20.dp))
-        ScreenHeading("СОХРАНЕНО НА УСТРОЙСТВЕ", "Архив", "Открывайте материалы даже без интернета")
-        Spacer(Modifier.height(18.dp))
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Поиск по дате или названию") },
-            singleLine = true
-        )
-        Spacer(Modifier.height(14.dp))
-        when {
-            archive.isEmpty() && refreshState is RefreshState.Loading -> LoadingArtwork()
-            archive.isEmpty() -> MessageCard(
-                "Архив пуст",
-                "Откройте «Сегодня» и загрузите снимок NASA. Он сохранится здесь.",
-                null,
-                null
-            )
-            filtered.isEmpty() -> MessageCard("Ничего не найдено", "Попробуйте другую дату или название.", null, null)
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(filtered, key = { it.date }) { item ->
-                    EntryRow(item, onClick = { onOpen(item.date) })
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.widthIn(max = 1080.dp).fillMaxSize()
+            .padding(horizontal = Atlas.gutter).padding(top = 20.dp)) {
+            ScreenHeading("NASA / APOD", "Фотоархив", "Публикаций на устройстве · ${archive.size}")
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(Atlas.frame)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF493524), Atlas.panel)))
+                    .clickable { historyMode = true }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(Modifier.size(42.dp).background(Atlas.amber, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Text("✦", color = Atlas.night, style = MaterialTheme.typography.headlineSmall)
                 }
-                item { Spacer(Modifier.height(20.dp)) }
+                Column(Modifier.weight(1f)) {
+                    Text("Этот день в истории", color = Atlas.paper, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold)
+                    Text("Снимки NASA за эту дату в разные годы", color = Atlas.mist,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Text("→", color = Atlas.amber, style = MaterialTheme.typography.headlineSmall)
+            }
+            Spacer(Modifier.height(18.dp))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Поиск по дате или названию") },
+                singleLine = true
+            )
+            Spacer(Modifier.height(14.dp))
+            when {
+                archive.isEmpty() && refreshState is RefreshState.Loading -> Box(
+                    Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center
+                ) { LoadingArtwork() }
+                archive.isEmpty() -> Box(
+                    Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center
+                ) {
+                    MessageCard(
+                        "Архив пуст",
+                        "Откройте «Сегодня» и загрузите снимок NASA. Он сохранится здесь.",
+                        null,
+                        null
+                    )
+                }
+                filtered.isEmpty() -> Box(
+                    Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center
+                ) {
+                    MessageCard("Ничего не найдено", "Попробуйте другую дату или название.", null, null)
+                }
+                else -> LazyVerticalGrid(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    columns = GridCells.Adaptive(150.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    items(filtered, key = { it.date }) { item ->
+                        Column(Modifier.clickable { onOpen(item.date) }) {
+                            ApodArtwork(item, Modifier.fillMaxWidth().aspectRatio(1.3f).clip(Atlas.frame))
+                            Spacer(Modifier.height(8.dp))
+                            Text(formatApodDate(item.date), style = MaterialTheme.typography.labelSmall, color = Atlas.amber)
+                            Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
         }
     }
@@ -99,7 +155,7 @@ fun DetailScreen(model: ApodViewModel, date: String, onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth().padding(Atlas.gutter),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         TextButton(onClick = onBack) { Text("← Назад") }
@@ -108,7 +164,7 @@ fun DetailScreen(model: ApodViewModel, date: String, onBack: () -> Unit) {
         } else {
             val item = entry!!
             ScreenHeading("ИСТОРИЯ СНИМКА", item.title, formatApodDate(item.date))
-            ApodArtwork(item, Modifier.fillMaxWidth().height(300.dp))
+            ApodArtwork(item, Modifier.fillMaxWidth().height(300.dp), scale = ContentScale.Fit)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 MediaBadge(item)
                 FavoriteButton(item, model)
@@ -118,7 +174,7 @@ fun DetailScreen(model: ApodViewModel, date: String, onBack: () -> Unit) {
                     Text("Открыть видео NASA")
                 }
             }
-            Text(item.explanation, style = MaterialTheme.typography.bodyLarge, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight)
+            Text(item.explanation, modifier = Modifier.widthIn(max = 640.dp), style = MaterialTheme.typography.bodyLarge, lineHeight = MaterialTheme.typography.bodyLarge.lineHeight)
             item.copyright?.let { Text("© $it", style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(20.dp))
         }
@@ -126,18 +182,18 @@ fun DetailScreen(model: ApodViewModel, date: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun FavoritesScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
+fun FavoritesScreen(model: ApodViewModel, onOpen: (String) -> Unit, onBrowse: () -> Unit) {
     val favorites by model.favorites.collectAsState()
     val bookmarks by model.bookmarks.collectAsState()
     var addDialog by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(20.dp))
-        ScreenHeading("ВАША КОЛЛЕКЦИЯ", "Избранное", "Снимки и закладки под рукой")
+        ScreenHeading("ЛИЧНЫЙ АРХИВ", "Избранное", "Сохранено · ${favorites.size + bookmarks.size}")
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = { addDialog = true }) { Text("+ Добавить космический объект") }
         Spacer(Modifier.height(16.dp))
         if (favorites.isEmpty() && bookmarks.isEmpty()) {
-            MessageCard("Здесь пока пусто", "Сохраните фотографию или добавьте космический объект.", null, null)
+            MessageCard("Пока нет закладок", "Откройте снимок и нажмите «В избранное». Сохранённые снимки появятся здесь.", "Выбрать снимок", onBrowse)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (favorites.isNotEmpty()) {
@@ -187,20 +243,20 @@ private fun EntryRow(entry: ApodEntry, onClick: () -> Unit) {
                 Text(entry.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                 Text(if (entry.mediaType == "video") "Видео" else "Фото", style = MaterialTheme.typography.bodySmall)
             }
-            if (entry.isFavorite) Text("♥", color = MaterialTheme.colorScheme.primary)
+            if (entry.isFavorite) AtlasIcon("saved", "В избранном", Atlas.amber)
         }
     }
 }
 
 @Composable
-internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier) {
+internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop) {
     val imagePath = entry.localImagePath?.let(::File)?.takeIf { it.isFile } 
     val model = imagePath ?: if (entry.mediaType == "video") entry.thumbnailUrl else entry.url
     var imageError by remember(model) { mutableStateOf(false) }
     Box(
         modifier = modifier.background(
-            Brush.linearGradient(listOf(Color(0xFF252D52), Color(0xFF11172C))),
-            RoundedCornerShape(18.dp)
+            Atlas.panel,
+            Atlas.frame
         ),
         contentAlignment = Alignment.Center
     ) {
@@ -208,14 +264,14 @@ internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier) {
             AsyncImage(
                 model = model,
                 contentDescription = entry.title,
-                contentScale = ContentScale.Crop,
+                contentScale = scale,
                 modifier = Modifier.fillMaxSize(),
                 onSuccess = { imageError = false },
                 onError = { imageError = true }
             )
         }
         if (model == null || imageError) {
-            Text(if (entry.mediaType == "video") "▶ Видео NASA" else "✦ Снимок недоступен", color = Color.White)
+            Text(if (entry.mediaType == "video") "▶ Видео NASA" else "Снимок недоступен", color = Color.White)
         } else if (entry.mediaType == "video") {
             Surface(color = Color.Black.copy(alpha = 0.65f), shape = RoundedCornerShape(14.dp)) {
                 Text("▶ Видео", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), color = Color.White)
@@ -227,7 +283,7 @@ internal fun ApodArtwork(entry: ApodEntry, modifier: Modifier = Modifier) {
 @Composable
 private fun FavoriteButton(entry: ApodEntry, model: ApodViewModel) {
     FilledTonalButton(onClick = { model.setFavorite(entry.date, !entry.isFavorite) }) {
-        Text(if (entry.isFavorite) "♥ Сохранено" else "♡ В избранное")
+        Text(if (entry.isFavorite) "Сохранено" else "В избранное")
     }
 }
 
@@ -244,18 +300,9 @@ private fun MediaBadge(entry: ApodEntry) {
 
 @Composable
 private fun LoadingArtwork() {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-        Column {
-            Box(
-                Modifier.fillMaxWidth().height(310.dp)
-                    .background(Brush.linearGradient(listOf(Color(0xFF30385F), Color(0xFF151B33)))),
-                contentAlignment = Alignment.Center
-            ) { Text("✦", style = MaterialTheme.typography.headlineLarge, color = Color.White) }
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Загружаем снимок NASA…", style = MaterialTheme.typography.titleMedium)
-                Text("Скоро здесь появятся изображение и история.", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        Text("Загружаем публикации…", style = MaterialTheme.typography.bodyMedium)
     }
 }
 

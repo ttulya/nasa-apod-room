@@ -39,7 +39,9 @@ class RoomApodLocalSource(
 
     override suspend fun upsert(entry: ApodEntry) {
         apodDao.upsertPreservingSavedState(entry.toEntity())
-        val savedPath = imageCache.cache(entry) ?: return
+        val savedPath = imageCache.cache(
+            entry.copy(localImagePath = apodDao.getByDate(entry.date)?.localImagePath ?: entry.localImagePath)
+        ) ?: return
         apodDao.setLocalImagePath(entry.date, savedPath)
     }
 

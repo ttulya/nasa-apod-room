@@ -79,7 +79,13 @@ fun ApodApp() {
                 EventsScreen(model, onOpenPhoto = { navController.navigate("detail/$it") })
             }
             composable(FavoritesRoute) {
-                FavoritesScreen(model, onOpen = { navController.navigate("detail/$it") })
+                FavoritesScreen(model, onOpen = { navController.navigate("detail/$it") }, onBrowse = {
+                    navController.navigate(ArchiveRoute) {
+                        popUpTo(TodayRoute) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                })
             }
             composable(DetailRoute) { destination ->
                 val date = destination.arguments?.getString("date").orEmpty()

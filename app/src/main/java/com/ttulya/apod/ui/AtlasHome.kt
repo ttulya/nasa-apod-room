@@ -18,14 +18,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ttulya.apod.ui.theme.Atlas
 import com.ttulya.apod.domain.ApodEntry
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Paper = Color(0xFFF1ECDD)
-private val Ink = Color(0xFF102126)
+private val Paper = Atlas.paper
+private val Ink = Atlas.night
 
 @Composable
 fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
@@ -39,7 +40,7 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
     val articleEntry = todayEntry ?: sameDayEntry
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 720.dp
-        val gutter = if (wide) 32.dp else 18.dp
+        val gutter = if (wide) 32.dp else Atlas.gutter
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = gutter),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Spacer(Modifier.height(4.dp))
@@ -55,35 +56,21 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (articleEntry != null) {
                 val article = articleEntry
-                val isToday = article.date == today.toString()
+
                 if (wide) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Cover(article, Modifier.weight(1.65f).height(280.dp)) { onOpen(article.date) }
-                        ArticleNote(article, model, Modifier.weight(1f).heightIn(min = 280.dp), isToday) { onOpen(article.date) }
+                        Cover(article, Modifier.weight(1.65f).height(340.dp)) { onOpen(article.date) }
+                        ArticleNote(article, model, Modifier.weight(1f).heightIn(min = 340.dp), excerptLines = 7) { onOpen(article.date) }
                     }
                 } else {
-                    Cover(article, Modifier.fillMaxWidth().height(290.dp)) { onOpen(article.date) }
-                    ArticleNote(article, model, Modifier.fillMaxWidth(), isToday) { onOpen(article.date) }
-                }
-                val related = archive.filterNot { it.date == article.date }.take(if (wide) 3 else 2)
-                if (related.isNotEmpty()) {
-                    Text("Из фотоархива", style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        related.forEach { item ->
-                            Column(Modifier.weight(1f).clickable { onOpen(item.date) }) {
-                                ApodArtwork(item, Modifier.fillMaxWidth().height(if (wide) 120.dp else 94.dp).clip(RoundedCornerShape(8.dp)))
-                                Spacer(Modifier.height(7.dp))
-                                Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(formatApodDate(item.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+                    Cover(article, Modifier.fillMaxWidth().height(300.dp)) { onOpen(article.date) }
+                    ArticleNote(article, model, Modifier.fillMaxWidth()) { onOpen(article.date) }
                 }
             } else if (state is RefreshState.Loading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
                 Column(
-                    Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(12.dp)).padding(22.dp),
+                    Modifier.fillMaxWidth().background(Paper, Atlas.frame).padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(today.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ru-RU"))), color = Ink, style = MaterialTheme.typography.labelLarge)
@@ -95,6 +82,20 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
             if (state is RefreshState.Error) {
                 Text((state as RefreshState.Error).message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            val related = archive.filterNot { it.date == articleEntry?.date }.take(if (wide) 3 else 2)
+            if (related.isNotEmpty()) {
+                Text("Из фотоархива", style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    related.forEach { item ->
+                        Column(Modifier.weight(1f).clickable { onOpen(item.date) }) {
+                            ApodArtwork(item, Modifier.fillMaxWidth().height(if (wide) 120.dp else 94.dp).clip(RoundedCornerShape(8.dp)))
+                            Spacer(Modifier.height(7.dp))
+                            Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(formatApodDate(item.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(14.dp))
         }
     }
@@ -103,34 +104,27 @@ fun TodayScreen(model: ApodViewModel, onOpen: (String) -> Unit) {
 @Composable
 private fun Cover(entry: ApodEntry, modifier: Modifier, open: () -> Unit) {
     val today = LocalDate.now(ZoneId.of("Asia/Almaty")).toString()
-    Box(modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = open)) {
+    Box(modifier.clip(Atlas.frame).clickable(onClick = open)) {
         ApodArtwork(entry, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = .86f))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.24f to Color.Transparent, 1f to Color.Black.copy(alpha = .94f))))
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
-            Text(if (entry.date == today) "СНИМОК ДНЯ" else "ИЗ АРХИВА NASA", color = Color.White, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
-            Text(formatApodDate(entry.date), color = Color.White, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
+            Text(if (entry.date == today) "ПУБЛИКАЦИЯ ДНЯ" else "ИЗ АРХИВА NASA", color = Color.White, style = MaterialTheme.typography.labelMedium, letterSpacing = 2.sp)
+            Text(entry.title, color = Color.White, style = MaterialTheme.typography.headlineLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun ArticleNote(entry: ApodEntry, model: ApodViewModel, modifier: Modifier, isToday: Boolean, open: () -> Unit) {
-    Column(modifier.background(Paper, RoundedCornerShape(12.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(if (isToday) "ФОТОГРАФИЯ ДНЯ  /  NASA" else "АРХИВ NASA  /  ${yearsAgo(entry.date)}", color = Ink, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp)
-        Text(entry.title, color = Ink, fontSize = 30.sp, lineHeight = 33.sp, fontFamily = FontFamily.Serif, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(entry.explanation, color = Ink, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+private fun ArticleNote(entry: ApodEntry, model: ApodViewModel, modifier: Modifier, excerptLines: Int = 4, open: () -> Unit) {
+    Column(modifier.background(Paper, Atlas.frame).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(formatApodDate(entry.date), color = Ink, style = MaterialTheme.typography.labelSmall)
+        Text(entry.explanation, color = Ink, style = MaterialTheme.typography.bodyLarge, maxLines = excerptLines, overflow = TextOverflow.Ellipsis)
         HorizontalDivider(color = Ink.copy(alpha = .22f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = open) { Text("Читать далее  →", color = Ink, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = open) { Text("Открыть публикацию", color = Ink, fontWeight = FontWeight.Bold) }
             IconToggleButton(checked = entry.isFavorite, onCheckedChange = { model.setFavorite(entry.date, it) }) {
                 AtlasIcon(if (entry.isFavorite) "saved" else "favorites", if (entry.isFavorite) "Убрать из избранного" else "В избранное", Ink)
             }
         }
     }
-}
-
-private fun yearsAgo(value: String): String {
-    val date = runCatching { LocalDate.parse(value) }.getOrNull() ?: return "APOD"
-    val years = LocalDate.now(ZoneId.of("Asia/Almaty")).year - date.year
-    return if (years == 1) "1 ГОД НАЗАД" else "$years ЛЕТ НАЗАД"
 }

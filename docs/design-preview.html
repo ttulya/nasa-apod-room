@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Атлас неба · визуальный просмотр</title>
+  <style>
+    :root{color-scheme:dark;--night:#101619;--panel:#1a2428;--paper:#f4efe5;--mist:#b9c5c5;--amber:#f3c584;--rule:#3a4648;--gutter:20px}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow-x:hidden}body{background:var(--night);color:var(--paper);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+    button,input{font:inherit}button{color:inherit}#app{width:100%;min-width:0;height:100%;display:flex;flex-direction:column;max-width:1240px;margin:auto}
+    main{width:100%;min-width:0;flex:1;min-height:0;overflow:auto;padding:20px 32px 28px}section[hidden]{display:none}section[data-page]{width:100%;min-width:0}
+    .masthead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:15px;margin-bottom:16px}
+    .brand{min-width:0}.eyebrow,time,.date{font:12px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.07em}.eyebrow,.refresh{color:var(--amber)}
+    h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400}h1{font-size:36px;line-height:1.15}h2{font-size:clamp(28px,4vw,42px);line-height:1.08}h3{font-size:26px;line-height:1.2}
+    .quiet{color:var(--mist)}.refresh{border:0;background:none;padding:10px 0 10px 14px;cursor:pointer}
+    .feature{width:100%;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:18px;margin-top:16px;align-items:stretch;min-width:0}
+    .cover{min-width:0;min-height:340px;background:linear-gradient(0deg,rgba(0,0,0,.92),transparent 70%),url('../app/src/main/assets/atlas/220905.jpg') center/cover;border-radius:8px;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;color:white}
+    .cover .eyebrow{color:white;margin-bottom:5px}.note{min-width:0;background:var(--paper);color:var(--night);border-radius:8px;padding:20px;display:flex;flex-direction:column}
+    .note p{min-width:0;font-size:17px;line-height:1.6;margin:12px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;overflow-wrap:anywhere}
+    .actions{margin-top:auto;border-top:1px solid #c9c4ba;padding-top:12px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:650}
+    .actions button,.action-link{border:0;background:none;color:var(--night);padding:8px 0;cursor:pointer;text-align:left}.bookmark{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:22px 0 10px}.gallery{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .tile{min-width:0;cursor:pointer}.tile img{display:block;width:100%;height:130px;object-fit:cover;border-radius:8px}.tile strong{display:block;margin-top:7px;font-size:15px;font-weight:550}.tile time{display:block;color:var(--mist);font-size:11px}
+    .search{width:100%;margin:16px 0 14px;padding:13px 15px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;color:var(--paper)}
+    .archive-grid{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px}.archive-grid .tile img{height:auto;aspect-ratio:1.3}
+    .detail-art{width:100%;max-height:430px;object-fit:contain;background:var(--panel);border-radius:8px;margin:18px 0}.detail-copy{max-width:760px}.detail-copy p{font-size:17px;line-height:1.75;margin-top:14px}.pill{display:inline-flex;color:var(--amber);border:1px solid var(--rule);padding:5px 10px;border-radius:5px;font:11px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+    .calendar-layout{display:grid;grid-template-columns:minmax(300px,.95fr) minmax(0,1.2fr);gap:24px;margin-top:18px}.calendar,.agenda{background:var(--panel);border-radius:8px;padding:18px;min-width:0}.monthline{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.monthline h2{font-size:28px}.date-action{background:none;border:0;color:var(--amber);padding:7px 0;cursor:pointer}
+    .week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.week{color:var(--mist);font-size:12px;margin-bottom:5px}.days button{aspect-ratio:1;margin:2px;border:0;border-radius:50%;background:transparent;color:var(--paper);cursor:pointer}.days button.has{color:var(--amber);text-decoration:underline;text-underline-offset:4px}.days button.selected{background:var(--amber);color:var(--night)}
+    .agenda-list{display:grid;gap:10px;margin-top:13px}.event{border-top:1px solid var(--rule);padding-top:10px}.event time{color:var(--amber)}.event strong{display:block;margin-top:3px;font-family:Georgia,serif;font-size:19px;font-weight:400}.event p{font-size:13px;color:var(--mist);margin-top:4px}
+    .empty{border:1px solid var(--rule);border-radius:8px;padding:22px;color:var(--mist)}.empty h2{color:var(--paper);font-size:28px;margin-bottom:8px}
+    nav{width:100%;min-width:0;display:flex;justify-content:space-around;gap:4px;background:#151d20;border-top:1px solid var(--rule);padding:8px 8px max(8px,env(safe-area-inset-bottom));flex-shrink:0}
+    nav button{flex:1;max-width:180px;border:0;background:transparent;color:var(--mist);padding:7px 3px 4px;display:grid;justify-items:center;gap:3px;cursor:pointer;font-size:11px}
+    nav button.active{color:var(--amber)}nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.6}
+    @media(max-width:719px){main{padding:16px 18px 22px}.feature{grid-template-columns:minmax(0,1fr);gap:14px}.cover{min-height:300px}.note p{-webkit-line-clamp:5}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile img{height:94px}.archive-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.archive-grid .tile img{height:auto}.calendar-layout{grid-template-columns:minmax(0,1fr);gap:14px}.calendar,.agenda{padding:15px}.monthline{flex-wrap:wrap}.monthline h2{font-size:25px}h1{font-size:33px}}
+    @media(min-width:720px){.note p{-webkit-line-clamp:7}.feature{min-height:340px}}
+  </style>
+</head>
+<body>
+<div id="app">
+  <main>
+    <section data-page="today">
+      <header class="masthead"><div class="brand"><div class="eyebrow">NASA / APOD</div><h1>Атлас неба</h1></div><button class="refresh">Обновить</button></header>
+      <div class="feature">
+        <div class="cover"><div class="eyebrow">ИЗ АРХИВА NASA</div><h2>Космические утёсы</h2></div>
+        <article class="note"><time>5 сентября 2022</time><p>За рыжим гребнем в созвездии Киля рождаются звёзды. Свет и ветер молодых светил размывают облако газа и пыли. Инфракрасная камера «Джеймса Уэбба» показывает звёзды, скрытые в его толще.</p><div class="actions"><button>Открыть публикацию</button><button aria-label="Добавить в избранное"><svg class="bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button></div></article>
+      </div>
+      <div class="section-head"><h3>Из фотоархива</h3><span class="quiet date">Сохранённые снимки</span></div>
+      <div class="gallery">
+        <article class="tile"><img src="../app/src/main/assets/atlas/220714.jpg" alt="Туманность Южное Кольцо"><strong>Южное Кольцо</strong><time>14 июля 2022</time></article>
+        <article class="tile"><img src="../app/src/main/assets/atlas/220713.jpg" alt="Глубокое поле телескопа Уэбба"><strong>Тысячи галактик</strong><time>13 июля 2022</time></article>
+      </div>
+    </section>
+    <section data-page="archive" hidden>
+      <header class="masthead"><div class="brand"><div class="eyebrow">NASA / APOD</div><h1>Фотоархив</h1></div></header>
+      <p class="quiet">Публикации на устройстве · 3</p><input class="search" aria-label="Поиск" placeholder="Поиск по дате или названию">
+      <div class="archive-grid">
+        <article class="tile"><img src="../app/src/main/assets/atlas/220905.jpg" alt="Космические утёсы"><time>5 сентября 2022</time><strong>Космические утёсы</strong></article>
+        <article class="tile"><img src="../app/src/main/assets/atlas/220714.jpg" alt="Южное Кольцо"><time>14 июля 2022</time><strong>Южное Кольцо</strong></article>
+        <article class="tile"><img src="../app/src/main/assets/atlas/220713.jpg" alt="Тысячи галактик"><time>13 июля 2022</time><strong>Тысячи галактик</strong></article>
+      </div>
+    </section>
+    <section data-page="events" hidden>
+      <header class="masthead"><div class="brand"><div class="eyebrow">АСТАНА / КАЛЕНДАРЬ</div><h1>Ночное небо</h1></div></header>
+      <div class="calendar-layout">
+        <div class="calendar"><div class="monthline"><h2>Декабрь 2026</h2><button class="date-action">Выбрать дату</button></div><div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+          <div class="days"><button>30</button><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>10</button><button>11</button><button>12</button><button class="has">13</button><button>14</button><button>15</button><button>16</button><button>17</button><button class="has">18</button><button>19</button><button>20</button><button>21</button><button>22</button><button>23</button><button>24</button><button class="selected">27</button><button>28</button><button>29</button><button>30</button><button>31</button></div>
+        </div>
+        <div class="agenda"><h2>События месяца</h2><div class="agenda-list"><article class="event"><time>13 декабря · 03:52</time><strong>Новолуние</strong><p>Фаза Луны · время Астаны</p></article><article class="event"><time>18 декабря</time><strong>Метеорный поток Геминиды</strong><p>Лучшее время наблюдений — после полуночи.</p></article><article class="event"><time>Фото NASA</time><strong>Снимок к выбранной дате</strong><p>Откройте фото из архива APOD или загрузите его.</p></article></div></div>
+      </div>
+    </section>
+    <section data-page="favorites" hidden>
+      <header class="masthead"><div class="brand"><div class="eyebrow">ЛИЧНЫЙ АРХИВ</div><h1>Избранное</h1></div></header>
+      <div class="empty"><h2>Пока нет закладок</h2><p>Откройте снимок и сохраните его здесь, чтобы вернуться позже.</p></div>
+    </section>
+  </main>
+  <nav aria-label="Основная навигация">
+    <button data-go="today"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M9.5 20v-6h5v6"/></svg><span>Сегодня</span></button>
+    <button data-go="archive"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 3-4 5 6"/></svg><span>Архив</span></button>
+    <button data-go="events"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h.01M12 14h.01M17 14h.01"/></svg><span>Календарь</span></button>
+    <button data-go="favorites"><svg viewBox="0 0 24 24"><path d="m12 20-1.4-1.3C5.6 14.1 2 10.8 2 6.8 2 3.5 4.6 1 7.8 1c1.8 0 3.3.8 4.2 2.1C12.9 1.8 14.4 1 16.2 1 19.4 1 22 3.5 22 6.8c0 4-3.6 7.3-8.6 11.9z"/></svg><span>Избранное</span></button>
+  </nav>
+</div>
+<script>
+  const pages=[...document.querySelectorAll('[data-page]')],tabs=[...document.querySelectorAll('[data-go]')];
+  function show(name){pages.forEach(page=>page.hidden=page.dataset.page!==name);tabs.forEach(tab=>tab.classList.toggle('active',tab.dataset.go===name));}
+  tabs.forEach(tab=>tab.addEventListener('click',()=>show(tab.dataset.go)));
+  show(new URLSearchParams(location.search).get('screen')||'today');
+</script>
+</body>
+</html>

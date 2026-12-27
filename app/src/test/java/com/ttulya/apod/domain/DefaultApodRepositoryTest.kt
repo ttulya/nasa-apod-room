@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,9 +29,37 @@ class DefaultApodRepositoryTest {
         assertEquals(sample, repository.observeByDate(sample.date).first())
     }
 
-    private class FakeRemoteSource(private val fail: Boolean = false) : ApodRemoteSource {
-        override suspend fun fetchToday(): ApodEntry =
-            if (fail) error("No network") else sample
+    @Test fun archiveRemainsAvailableAfterNetworkReturns() = runBlocking {
+        val local = FakeLocalSource()
+        local.upsert(sample)
+        val remote = FakeRemoteSource(fail = true)
+        val repository = DefaultApodRepository(remote, local)
+
+        assertFalse(repository.refreshToday().isSuccess)
+        remote.fail = false
+        assertTrue(repository.refreshToday().isSuccess)
+        assertEquals(sample, repository.observeByDate(sample.date).first())
+    }
+
+    @Test fun refreshRethrowsCancellationInsteadOfTurningItIntoAnErrorResult() {
+        val repository = DefaultApodRepository(
+            FakeRemoteSource(failure = CancellationException("cancelled")), FakeLocalSource()
+        )
+
+        org.junit.Assert.assertThrows(CancellationException::class.java) {
+            runBlocking { repository.refreshToday() }
+        }
+    }
+
+    private class FakeRemoteSource(
+        var fail: Boolean = false,
+        private val failure: Exception? = null
+    ) : ApodRemoteSource {
+        override suspend fun fetchToday(): ApodEntry {
+            failure?.let { throw it }
+            if (fail) error("No network")
+            return sample
+        }
 
         override suspend fun fetchByDate(date: String): ApodEntry = sample
     }

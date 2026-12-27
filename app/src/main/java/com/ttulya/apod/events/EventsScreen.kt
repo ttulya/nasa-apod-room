@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ttulya.apod.ui.ApodViewModel
 import com.ttulya.apod.ui.ApodArtwork
+import com.ttulya.apod.ui.theme.Atlas
+import com.ttulya.apod.ui.RefreshState
 import com.ttulya.apod.domain.SpaceBookmark
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -66,10 +68,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.launch
 
-private val InkPanel = Color(0xff122026)
-private val Paper = Color(0xfff4f2e6)
-private val Tide = Color(0xff94e1db)
-private val Mist = Color(0xffc1ccce)
+private val InkPanel = Atlas.panel
+private val Paper = Atlas.paper
+private val Tide = Atlas.amber
+private val Mist = Atlas.mist
 private val ru = Locale.forLanguageTag("ru")
 private val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", ru)
 private val dayFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", ru)
@@ -198,6 +200,23 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                     selectedType != null -> "В этом месяце нет событий выбранного типа."
                     else -> "В расписании на этот месяц пока нет событий."
                 }, color = Mist)
+            if (!loading && visibleEvents.isEmpty()) selectedDay?.let { date ->
+                val dateText = date.toString()
+                val exact by remember(model, dateText) { model.observeByDate(dateText) }.collectAsState(initial = null)
+                val state by remember(model, dateText) { model.observeDateRefreshState(dateText) }
+                    .collectAsState(initial = RefreshState.Loading)
+                val allowed = canRequestPhoto(date, utcToday)
+                LaunchedEffect(dateText, exact, allowed) { if (exact == null && allowed) model.loadDate(dateText) }
+                val presentation = calendarPhotoPresentation(date, exact, apodArchive, datePhotoStates[dateText], utcToday)
+                Column(Modifier.fillMaxWidth().background(InkPanel, RoundedCornerShape(18.dp)).padding(16.dp)) {
+                    Text("NASA APOD · ${date.format(dayFormat)}", color = Tide)
+                    EventPhoto(presentation, date, onOpenPhoto)
+                    if (exact == null && state is RefreshState.Error && allowed) {
+                        Text((state as RefreshState.Error).message, color = Mist)
+                        TextButton(onClick = { model.loadDate(dateText) }) { Text("Повторить загрузку") }
+                    }
+                }
+            }
             visibleEvents.forEach { event ->
                 key(event.id) {
                     val eventDate = event.time.toLocalDate()
@@ -212,6 +231,8 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                     val presentation = calendarPhotoPresentation(
                         eventDate, exactPhoto, apodArchive, datePhotoStates[photoDate], utcToday
                     )
+                    val photoState by remember(model, photoDate) { model.observeDateRefreshState(photoDate) }
+                        .collectAsState(initial = RefreshState.Loading)
                     Column(
                         Modifier.fillMaxWidth().background(InkPanel, RoundedCornerShape(18.dp)).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -220,6 +241,10 @@ fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
                             fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium, color = Tide)
                         Text(event.title, style = MaterialTheme.typography.titleLarge, color = Paper)
                         EventPhoto(presentation, eventDate, onOpenPhoto)
+                        if (exactPhoto == null && photoState is RefreshState.Error && requestAllowed) {
+                            Text((photoState as RefreshState.Error).message, color = Mist)
+                            TextButton(onClick = { model.loadDate(photoDate) }) { Text("Повторить загрузку") }
+                        }
                         event.timingNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Mist) }
                         event.visibilityNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Mist) }
                         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {

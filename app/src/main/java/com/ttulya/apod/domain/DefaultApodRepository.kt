@@ -1,6 +1,7 @@
 package com.ttulya.apod.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CancellationException
 
 /**
  * Shared bridge between the network and Room implementations.
@@ -18,12 +19,21 @@ class DefaultApodRepository(
 
     override fun observeBookmarks(): Flow<List<SpaceBookmark>> = local.observeBookmarks()
 
-    override suspend fun refreshToday(): Result<Unit> = runCatching {
+    override suspend fun refreshToday(): Result<Unit> = fetchAndSave {
         local.upsert(remote.fetchToday())
     }
 
-    override suspend fun refreshByDate(date: String): Result<Unit> = runCatching {
+    override suspend fun refreshByDate(date: String): Result<Unit> = fetchAndSave {
         local.upsert(remote.fetchByDate(date))
+    }
+
+    private suspend inline fun fetchAndSave(crossinline action: suspend () -> Unit): Result<Unit> = try {
+        action()
+        Result.success(Unit)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
     }
 
     override suspend fun setFavorite(date: String, favorite: Boolean) = local.setFavorite(date, favorite)

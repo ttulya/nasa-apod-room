@@ -16,9 +16,13 @@ internal interface NasaSciencePages {
     suspend fun get(@Url url: String): ResponseBody
 }
 
+internal fun interface ApodPageSource {
+    suspend fun fetch(date: LocalDate?): ApodEntry
+}
+
 /** Reads the same APOD from NASA Science if the JSON endpoint is unavailable. */
-internal class NasaScienceApod(private val pages: NasaSciencePages) {
-    suspend fun fetch(date: LocalDate?): ApodEntry {
+internal class NasaScienceApod(private val pages: NasaSciencePages) : ApodPageSource {
+    override suspend fun fetch(date: LocalDate?): ApodEntry {
         val address = if (date == null) {
             "https://science.nasa.gov/apod/"
         } else {

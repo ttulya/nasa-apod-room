@@ -59,16 +59,34 @@ dependencies {
 // worker cannot read its classpath argument file.
 tasks.register<JavaExec>("verifyApodTests") {
     group = "verification"
-    description = "Runs APOD network-layer tests through JUnitCore."
+    description = "Runs all APOD unit tests through JUnitCore."
     dependsOn(
         "compileDebugUnitTestKotlin",
+        "compileDebugUnitTestJavaWithJavac",
         "processDebugUnitTestJavaRes",
-        "bundleDebugClassesToRuntimeJar",
         "processDebugJavaRes"
     )
     mainClass.set("org.junit.runner.JUnitCore")
-    args("com.ttulya.apod.remote.RetrofitApodRemoteSourceTest")
-    doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
+    args(
+        "com.ttulya.apod.remote.RetrofitApodRemoteSourceTest",
+        "com.ttulya.apod.remote.FallbackApodRemoteSourceTest",
+        "com.ttulya.apod.remote.NasaScienceApodTest",
+        "com.ttulya.apod.domain.DefaultApodRepositoryTest",
+        "com.ttulya.apod.ui.ApodErrorMessageTest",
+        "com.ttulya.apod.sync.SyncLogicTest",
+        "com.ttulya.apod.sync.DailyApodSyncTest",
+        "com.ttulya.apod.events.EventCatalogTest",
+        "com.ttulya.apod.widget.WidgetDateTest"
+    )
+    doFirst {
+        classpath = files(
+            tasks.named("compileDebugKotlin").get().outputs.files,
+            tasks.named("compileDebugJavaWithJavac").get().outputs.files,
+            tasks.named("compileDebugUnitTestKotlin").get().outputs.files,
+            tasks.named("compileDebugUnitTestJavaWithJavac").get().outputs.files,
+            configurations.getByName("debugUnitTestRuntimeClasspath")
+        )
+    }
 }
 
 tasks.register<JavaExec>("verifyArchiveTests") {
@@ -83,6 +101,22 @@ tasks.register<JavaExec>("verifyArchiveTests") {
     mainClass.set("org.junit.runner.JUnitCore")
     args("com.ttulya.apod.domain.DefaultApodRepositoryTest")
     doFirst { classpath = tasks.named<Test>("testDebugUnitTest").get().classpath }
+}
+
+tasks.register<JavaExec>("verifyDailySyncTests") {
+    group = "verification"
+    description = "Runs daily APOD sync tests through JUnitCore."
+    dependsOn("compileDebugUnitTestKotlin", "processDebugUnitTestJavaRes", "processDebugJavaRes")
+    mainClass.set("org.junit.runner.JUnitCore")
+    args("com.ttulya.apod.sync.DailyApodSyncTest", "com.ttulya.apod.sync.SyncLogicTest")
+    doFirst {
+        classpath = files(
+            tasks.named("compileDebugKotlin").get().outputs.files,
+            tasks.named("compileDebugJavaWithJavac").get().outputs.files,
+            tasks.named("compileDebugUnitTestKotlin").get().outputs.files,
+            configurations.getByName("debugUnitTestRuntimeClasspath")
+        )
+    }
 }
 
 tasks.register<JavaExec>("verifyWidgetTests") {

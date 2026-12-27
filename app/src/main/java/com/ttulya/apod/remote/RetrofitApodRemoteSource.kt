@@ -64,7 +64,9 @@ internal class RetrofitApodRemoteSource(
             ?: throw IllegalArgumentException("Date must have yyyy-MM-dd format")
         require(!requested.isBefore(APOD_FIRST_DATE)) { "APOD starts on 1995-06-16" }
         require(!requested.isAfter(LocalDate.now(ZoneOffset.UTC))) { "APOD date is in the future" }
-        return service.getApod(apiKey, requested.toString()).toEntry()
+        return service.getApod(apiKey, requested.toString()).toEntry().also {
+            if (it.date != requested.toString()) throw ApodResponseException("NASA returned a different APOD date")
+        }
     }
 
     private companion object {
