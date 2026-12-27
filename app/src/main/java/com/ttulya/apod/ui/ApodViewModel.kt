@@ -95,7 +95,7 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
                 return@launch
             }
             if (todayResult.exceptionOrNull() is IOException) {
-                _refreshState.value = RefreshState.Error(todayResult.exceptionOrNull()!!.userMessage())
+                _refreshState.value = RefreshState.Error(todayResult.exceptionOrNull()!!.toApodUserMessage())
                 return@launch
             }
             var fallbackResult: Result<Unit>? = null
