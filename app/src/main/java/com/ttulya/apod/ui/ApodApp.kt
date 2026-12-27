@@ -75,7 +75,9 @@ fun ApodApp() {
             composable(ArchiveRoute) {
                 ArchiveScreen(model, onOpen = { navController.navigate("detail/$it") })
             }
-            composable(EventsRoute) { EventsScreen() }
+            composable(EventsRoute) {
+                EventsScreen(model, onOpenPhoto = { navController.navigate("detail/$it") })
+            }
             composable(FavoritesRoute) {
                 FavoritesScreen(model, onOpen = { navController.navigate("detail/$it") })
             }

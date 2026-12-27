@@ -37,10 +37,18 @@ class ApodViewModel(private val repository: ApodRepository) : ViewModel() {
     val refreshState: StateFlow<RefreshState> = _refreshState
 
     private var refreshStarted = false
+    private val requestedDates = mutableSetOf<String>()
 
     init { refresh() }
 
     fun observeByDate(date: String): Flow<ApodEntry?> = repository.observeByDate(date)
+
+    fun loadDate(date: String) {
+        if (!requestedDates.add(date)) return
+        viewModelScope.launch {
+            repository.refreshByDate(date)
+        }
+    }
 
     fun refresh() {
         if (_refreshState.value == RefreshState.Loading && refreshStarted) return

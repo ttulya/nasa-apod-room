@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,9 +43,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ttulya.apod.domain.ApodRepositoryFactory
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import com.ttulya.apod.ui.ApodViewModel
+import com.ttulya.apod.domain.ApodEntry
 import com.ttulya.apod.domain.SpaceBookmark
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneOffset
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -64,11 +73,12 @@ private val eventFilters = listOf(
 )
 
 @Composable
-fun EventsScreen() {
+fun EventsScreen(model: ApodViewModel, onOpenPhoto: (String) -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val repository = remember(context) { ApodRepositoryFactory.create(context) }
+    val repository = remember(context) { com.ttulya.apod.domain.ApodRepositoryFactory.create(context) }
     val scope = rememberCoroutineScope()
+    val apodArchive by model.archive.collectAsState()
     val bookmarks by repository.observeBookmarks().collectAsState(initial = emptyList())
     val bookmarkIds = bookmarks.mapTo(mutableSetOf()) { it.id }
 
@@ -78,6 +88,7 @@ fun EventsScreen() {
     var result by remember { mutableStateOf(EventCatalogResult(emptyList(), false)) }
     var loading by remember { mutableStateOf(true) }
     var bookmarkError by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(month.year) {
         loading = true
@@ -103,6 +114,7 @@ fun EventsScreen() {
                     .replaceFirstChar { it.titlecase(ru) }, fontFamily = FontFamily.Serif,
                     fontSize = 30.sp, color = Paper, modifier = Modifier.weight(1f))
                 Text(month.year.toString(), color = Mist, fontFamily = FontFamily.Monospace)
+                TextButton(onClick = { showDatePicker = true }) { Text("Выбрать дату") }
                 TextButton(enabled = month > YearMonth.of(1701, 1),
                     onClick = { chooseMonth(month.minusMonths(1)) }) { Text("‹", fontSize = 24.sp) }
                 TextButton(enabled = month < YearMonth.of(2100, 12),
@@ -132,7 +144,15 @@ fun EventsScreen() {
             if (!loading && visibleEvents.isEmpty()) Text(
                 "В расписании нет событий на выбранный период.", color = Mist)
             visibleEvents.forEach { event ->
+                val photoDate = event.time.toLocalDate().toString()
+                val eventPhoto by remember(model, photoDate) { model.observeByDate(photoDate) }
+                    .collectAsState(initial = null)
+                LaunchedEffect(photoDate, eventPhoto) {
+                    if (eventPhoto == null) model.loadDate(photoDate)
+                }
+                val displayedPhoto = eventPhoto ?: apodArchive.firstOrNull()
                 Column(Modifier.fillMaxWidth().background(InkPanel, RoundedCornerShape(16.dp)).padding(18.dp)) {
+                    EventPhoto(displayedPhoto, eventPhoto == null, onOpenPhoto)
                     Text(if (event.hasExactTime) event.time.format(dateFormat) else event.time.format(dayFormat),
                         fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium, color = Tide)
                     Text(event.title, style = MaterialTheme.typography.titleLarge, color = Paper,
@@ -187,6 +207,41 @@ fun EventsScreen() {
             ReminderPermission()
         }
     }
+    if (showDatePicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = (selectedDay ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        month = YearMonth.from(date)
+                        selectedDay = date
+                    }
+                    showDatePicker = false
+                }) { Text("Показать") }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } }
+        ) { DatePicker(state = pickerState) }
+    }
+}
+
+@Composable
+private fun EventPhoto(entry: ApodEntry?, usingArchiveFallback: Boolean, onOpenPhoto: (String) -> Unit) {
+    if (entry == null) {
+        Text("Загружаем фотографию NASA…", color = Mist, modifier = Modifier.padding(vertical = 14.dp))
+        return
+    }
+    val local = entry.localImagePath?.let { path -> java.io.File(path) }?.takeIf { it.isFile }
+    val model: Any = local ?: if (entry.mediaType == "video") entry.thumbnailUrl ?: entry.url else entry.url
+    AsyncImage(model = model, contentDescription = entry.title, contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxWidth().height(190.dp).background(Color(0xff25373b), RoundedCornerShape(12.dp))
+            .clickable { onOpenPhoto(entry.date) })
+    Text(if (usingArchiveFallback) "Из фотоархива NASA · ${entry.title}" else entry.title,
+        color = Mist, style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
 }
 
 @Composable
